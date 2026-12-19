@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Explore a reconstructed pre-Roman road network and model journeys across ancient Palestine.">
+  <meta name="theme-color" content="#f6f2e9">
+  <title>Viae Palaestinae — Ancient road atlas</title>
+  <link rel="stylesheet" href="assets/vendor/leaflet/leaflet.css">
+  <link rel="stylesheet" href="assets/styles.css">
+</head>
+<body>
+  <header class="masthead">
+    <a class="brand" href="#" id="brand" aria-label="Viae Palaestinae, full network">
+      <span class="brand-mark" aria-hidden="true"><span>V<span class="brand-dot">.</span>P</span></span>
+      <span><span class="brand-title">Viae Palaestinae</span><span class="brand-sub">Ancient road atlas &amp; journey planner</span></span>
+    </a>
+    <div class="header-right">
+      <span class="research-label">Research prototype · v0.7</span>
+      <button id="about-button" class="outline-button">About the atlas</button>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <aside class="sidebar" aria-label="Atlas tools">
+      <div class="sidebar-head">
+        <nav class="tabs" aria-label="Atlas tools">
+          <button class="tab active" id="journey-tab" data-panel="journey" aria-selected="true">Journey planner</button>
+          <button class="tab" id="explore-tab" data-panel="explore" aria-selected="false">Explore Preroman Sites</button>
+          <button class="tab" id="access-tab" data-panel="access" aria-selected="false">Accessibility</button>
+        </nav>
+      </div>
+      <div class="panel-scroll">
+        <section id="journey-panel" class="tool-panel">
+          <div class="section-intro">
+            <h1>Trace an ancient journey</h1>
+            <p>Choose departure, destination and optional intermediate stops.</p>
+          </div>
+          <div class="endpoint-form">
+            <div class="endpoint-group">
+              <label for="departure"><span class="endpoint-circle start"></span> Departure</label>
+              <div class="endpoint-input"><select id="departure" aria-label="Departure"></select><button class="pick-button" data-pick="start" title="Pick departure on map" aria-label="Pick departure on map">⌖</button></div><p id="departure-snap" class="snap-note" hidden></p>
+            </div>
+            <div class="swap-row"><button id="swap" class="swap-button" title="Swap departure and destination" aria-label="Swap departure and destination">⇅</button></div>
+            <div id="waypoint-list"></div><button id="add-waypoint" type="button" class="waypoint-add">＋ Add intermediate stop</button>
+            <div class="endpoint-group">
+              <label for="destination"><span class="endpoint-circle end"></span> Destination</label>
+              <div class="endpoint-input"><select id="destination" aria-label="Destination"></select><button class="pick-button" data-pick="end" title="Pick destination on map" aria-label="Pick destination on map">⌖</button></div><p id="destination-snap" class="snap-note" hidden></p>
+            </div>
+            <div class="journey-options">
+              <div>
+                <label for="travel-mode">Mode of transport</label>
+                <select id="travel-mode"><option value="walking">Walking · 4 km/h</option><option value="ox">Ox cart · 2 km/h</option><option value="pack">Pack animal · 4.5 km/h</option><option value="horse">Horse courier · 6 km/h</option></select>
+              </div>
+              <div class="journey-two">
+                <div id="optimisation-wrap" hidden><label for="optimisation">Route optimisation</label><select id="optimisation"><option value="distance">Shortest distance</option><option value="time">Fastest journey</option><option value="ascent">Least ascent</option></select></div>
+                <div><label for="hours-per-day">Travel hours per day</label><select id="hours-per-day"><option value="6">6 h/day</option><option value="8" selected>8 h/day</option><option value="10">10 h/day</option><option value="12">12 h/day</option></select></div>
+              </div>
+            </div>
+            <button id="calculate" class="primary-button">Calculate journey <span aria-hidden="true">→</span></button>
+            <p id="route-status" role="status" aria-live="polite"></p>
+          </div>
+          <div class="method-note">
+            <span class="note-mark">i</span><p>Routes represent possible journeys within the reconstructed network, not verified historical itineraries.</p>
+          </div>
+        </section>
+
+        <section id="explore-panel" class="tool-panel" hidden>
+          <div class="section-intro"><h1>Explore Preroman Sites</h1><p>Search the archaeological inventory and centres of toparchies. Later and undated records remain available for comparison.</p></div>
+          <div class="search-fields">
+            <label for="place-search">Place name</label>
+            <input id="place-search" type="search" placeholder="Search by name…" autocomplete="off">
+            <label for="place-kind">Place category</label>
+            <select id="place-kind"><option value="all">All archaeological sites and toparchies</option><option value="toparchies">Toparchies only</option><option value="settlements">Archaeological sites only</option></select>
+            <label for="type-filter">Site type</label>
+            <select id="type-filter"><option value="">All site types</option></select>
+            <label for="dating-filter">Dating (source description)</label>
+            <select id="dating-filter"><option value="">All chronological descriptions</option><option value="hellenistic">Contains Hellenistic</option><option value="roman">Contains Roman</option><option value="early roman">Contains Early Roman</option><option value="byzantine">Contains Byzantine</option><option value="unknown">Not specified</option></select>
+          </div>
+          <div class="search-meta"><span id="search-count"></span><button id="reset-search" class="text-button">Reset filters</button></div>
+          <div id="search-results" class="search-results" role="list"></div>
+          <button id="more-results" class="outline-button full-width" hidden>Show more results</button>
+        </section>
+        <section id="access-panel" class="tool-panel" hidden>
+          <div class="section-intro"><h1>Explore accessibility</h1><p>Which parts of the reconstructed network could be reached within a moving-time budget?</p></div>
+          <div class="endpoint-form">
+            <div class="endpoint-group"><label for="access-origin"><span class="endpoint-circle start"></span> Origin</label><div class="endpoint-input"><select id="access-origin" aria-label="Accessibility origin"></select><button class="pick-button" data-pick="access" title="Pick origin on map" aria-label="Pick accessibility origin on map">⌖</button></div><p id="access-origin-snap" class="snap-note" hidden></p></div>
+            <div class="journey-options">
+              <div><label for="access-mode">Mode of transport</label><select id="access-mode"><option value="walking">Walking · 4 km/h</option><option value="ox">Ox cart · 2 km/h</option><option value="pack">Pack animal · 4.5 km/h</option><option value="horse">Horse courier · 6 km/h</option></select></div>
+              <div><label for="access-hours">Moving-time budget (hours)</label><input id="access-hours" type="number" min="1" max="72" step="1" value="8"></div>
+            </div>
+            <button type="button" id="calculate-access" class="primary-button">Calculate accessibility <span aria-hidden="true">→</span></button><p id="access-status" role="status" aria-live="polite"></p>
+          </div>
+          <div class="method-note"><span class="note-mark">i</span><p>Accessibility shows reachable road portions, not a continuous travel-area polygon. Travel is one-way and excludes off-network movement, resting and overnight stops.</p></div>
+        </section>
+      </div>
+      <footer class="sidebar-footer">
+        <span><strong>39</strong> toparchies</span><span class="footer-divider"></span><span><strong>1,519</strong> sites</span><span class="footer-divider"></span><span><strong>111</strong> roads</span>
+      </footer>
+    </aside>
+    <section class="map-workspace" aria-label="Map and elevation profile">
+    <section class="map-area" aria-label="Interactive historical map">
+      <div id="map" aria-label="Map of reconstructed roads and archaeological sites"></div>
+      <div class="map-top-left">
+        <button id="network-view" class="map-button" title="Fit the complete road network"><span aria-hidden="true">⌗</span> Network overview</button>
+        <button id="export-map" class="map-button" title="Download the current map as a high-resolution PNG">Export map PNG ↓</button><span id="map-export-status" role="status" hidden></span>
+        <div id="pick-instruction" hidden><span id="pick-message"></span><button id="cancel-pick" title="Cancel point selection">×</button></div>
+      </div>
+      <div class="map-tools">
+        <button class="map-button layers-toggle" id="layers-toggle" aria-expanded="true">Map layers <span>−</span></button>
+        <div id="layers-panel" class="layers-panel">
+          <label class="layer-option"><input id="layer-roads" type="checkbox" checked><span class="line-key road-key"></span><span>Reconstructed roads</span></label>
+          <label class="layer-option"><input id="layer-sources" type="checkbox"><span class="line-key source-key"></span><span>Reconstruction sources</span></label>
+          <label class="layer-option"><input id="layer-toparchies" type="checkbox" checked><span class="point-key toparchy-key"></span><span>Toparchies</span></label>
+          <label class="layer-option"><input id="layer-sites" type="checkbox" checked><span class="point-key site-key"></span><span>Archaeological sites</span></label>
+          <div class="layer-rule"></div>
+          <div id="terrain-controls" hidden>
+            <div id="dem-controls" hidden>
+              <label class="layer-option"><input id="layer-dem" type="checkbox" checked><span class="dem-key"></span><span>Elevation (DEM)</span></label>
+              <div id="dem-legend" class="dem-legend" aria-label="Elevation colour ramp, metres above sea level">
+                <div class="dem-ramp"></div><div class="dem-legend-labels"><span>−430 m</span><span>2,800 m</span></div>
+              </div>
+            </div>
+            <div id="hillshade-controls">
+              <label class="layer-option"><input id="layer-terrain" type="checkbox" checked><span class="terrain-key"></span><span>SRTM hillshade</span></label>
+              <div class="opacity-control"><label for="hillshade-opacity">Hillshade opacity</label><output id="hillshade-opacity-value" for="hillshade-opacity">35%</output></div>
+              <input id="hillshade-opacity" type="range" min="0" max="100" step="5" value="35" aria-label="Hillshade opacity">
+            </div>
+            <span class="layer-caption" id="terrain-caption">SRTM terrain · offline</span>
+          </div>
+          <p class="layer-caption terrain-pending" id="terrain-pending">Terrain relief requires a DEM.</p>
+          <details id="source-legend" hidden>
+            <summary>Source categories</summary>
+            <div id="source-classes"></div>
+            <p class="layer-caption">Colours identify source combinations, not levels of certainty.</p>
+          </details>
+        </div>
+      </div>
+      <div class="map-bottom-left"><span class="compass-n">N</span><span class="compass-arrow">▲</span></div>
+      <div class="map-bottom-note" id="map-note">Modern coastline · no administrative borders</div>
+    </section>
+      <section class="profile-panel" aria-label="Journey elevation profile">
+        <div class="profile-heading"><h2>Elevation profile</h2><div class="profile-heading-actions"><span id="profile-range" class="profile-range"></span><button id="export-profile-png" class="profile-export" disabled title="Download elevation profile image">PNG ↓</button><button id="export-profile-csv" class="profile-export" disabled title="Download sampled elevation and chainage data">CSV ↓</button></div></div>
+        <p id="profile-empty" class="profile-empty">Calculate a journey to explore the terrain along your route.</p>
+        <div id="profile-content" hidden>
+          <div class="profile-endpoints">
+            <div><span class="endpoint-circle start"></span><strong id="profile-origin"></strong><small id="profile-origin-elev"></small></div>
+            <div><small id="profile-destination-elev"></small><strong id="profile-destination"></strong><span class="endpoint-circle end"></span></div>
+          </div>
+          <canvas id="elevation-canvas" tabindex="0" role="img" aria-label="Elevation in metres along the journey. Use left and right arrow keys to inspect the route."></canvas>
+          <div class="profile-footer"><span id="profile-inspect">Move over the profile to locate a point on the map.</span><span class="profile-legend"><i></i> Sites near route <span id="profile-waypoint-key" hidden><i style="background:#7654a2"></i> Intermediate stops</span></span></div>
+        </div>
+      </section>
+    </section>
+    <aside class="results-sidebar" aria-label="Journey results">
+      <div class="results-header"><h2 id="results-heading">Journey results</h2></div>
+      <div class="results-scroll">
+        <div id="result-placeholder" class="result-placeholder"><p>Choose your departure and destination to calculate travel time, compare routes and explore archaeological sites.</p></div>
+          <section id="result" class="result" hidden aria-live="polite">
+            <div class="result-heading"><span class="result-kicker" id="route-kicker">Shortest route</span><button class="text-button" id="fit-route">View route ↗</button></div>
+            <h2 id="route-title"></h2>
+            <div class="journey-summary">
+              <div class="time-stat"><span class="stat-caption">Estimated travel time</span><strong id="route-time"></strong><span id="route-mode"></span></div>
+              <div class="distance-stat"><span class="stat-caption">Distance</span><strong><span id="route-distance"></span><small> km</small></strong><span>Along the road network</span></div>
+            </div>
+            <div class="journey-days"><span>Travel days</span><strong id="travel-days"></strong></div>
+            <div class="elevation-summary" id="elevation-summary" hidden>
+              <div><span class="stat-caption">Total ascent</span><strong id="route-ascent"></strong></div>
+              <div><span class="stat-caption">Total descent</span><strong id="route-descent"></strong></div>
+            </div>
+            <p id="time-model-note" class="result-detail"></p>
+            <details class="mode-comparison" id="route-comparison" open><summary>Compare route objectives</summary><label class="site-highlight-label"><input id="show-alternatives" type="checkbox"> Show alternatives on map</label><div id="alternative-legend" class="analysis-legend" hidden></div><div id="route-comparison-rows"></div><p class="result-detail" id="route-comparison-note"></p></details>
+            <details class="mode-comparison" id="legs-panel" hidden open><summary>Journey legs</summary><div id="legs-results"></div></details>
+            <details class="mode-comparison" id="evidence-panel" open><summary>Reconstruction evidence</summary><p id="evidence-coverage" class="result-detail"></p><div id="evidence-combinations"></div><details class="evidence-code-details"><summary>Coverage by source code</summary><div id="evidence-codes"></div><p class="result-detail">Individual source codes may overlap; their percentages need not sum to 100%.</p></details><p class="result-detail">Length by matched source-code combination, not a confidence score.</p><button id="export-evidence" type="button" class="outline-button">Download evidence CSV</button></details>
+            <details class="mode-comparison"><summary>Compare transport modes</summary><div id="mode-comparison-rows"></div></details>
+            <div id="route-stops-wrap" hidden>
+              <h3>Toparchies along the route</h3>
+              <div id="route-stops"></div>
+            </div>
+            <button id="jump-sites" type="button" class="site-jump-button">Explore sites along the journey ↓</button>
+            <div class="result-actions">
+              <button id="export" class="outline-button">Download route GeoJSON</button>
+              <button id="share-journey" type="button" class="outline-button">Share journey link</button>
+              <button id="clear" class="text-button">Clear route</button>
+            </div>
+            <div id="share-journey-panel" class="share-panel" hidden><label for="journey-link">Reproducible journey URL</label><input id="journey-link" readonly><button id="copy-journey-link" type="button" class="outline-button">Copy link</button><p id="share-journey-status" class="result-detail" role="status"></p></div>
+            <section class="route-sites-panel" id="route-sites-panel" aria-label="Archaeological sites near the route">
+              <div class="site-section-heading"><h3>Sites along the journey</h3><span id="route-site-count" class="site-count"></span></div>
+              <p class="result-detail">Sites from the archaeological inventory, ordered from departure to destination.</p>
+              <div class="site-settings">
+                <div><label for="site-radius">Distance from route</label><select id="site-radius"><option value="100">100 m</option><option value="250">250 m</option><option value="500" selected>500 m</option><option value="1000">1 km</option><option value="2000">2 km</option><option value="5000">5 km</option></select></div>
+                <div><label for="route-site-dating">Dating description</label><select id="route-site-dating"><option value="all">All records</option><option value="hellenistic">Hellenistic</option><option value="early">Hellenistic or Early Roman</option><option value="roman">Roman (any)</option><option value="unknown">Not specified</option></select></div>
+              </div>
+              <label class="site-highlight-label"><input id="highlight-route-sites" type="checkbox" checked> Highlight matching sites on map</label>
+              <p class="result-detail" id="route-site-model-note"></p>
+              <div class="site-export-buttons"><button id="export-sites-csv" class="outline-button">Download sites CSV</button><button id="export-sites-geojson" class="outline-button">GeoJSON</button></div>
+              <div id="route-site-results" class="route-site-results"></div>
+              <button id="more-route-sites" class="text-button full-width" hidden>Show more sites</button>
+            </section>
+          </section>
+          <div id="access-placeholder" class="result-placeholder" hidden><p>Select an origin and moving-time budget to calculate reachable roads and toparchies.</p></div>
+          <section id="access-result" class="result" hidden aria-live="polite">
+            <div class="result-heading"><span class="result-kicker">Network service area</span><button id="fit-access" class="text-button">View area ↗</button></div>
+            <h2 id="access-title"></h2>
+            <div class="journey-summary">
+              <div class="time-stat"><span class="stat-caption">Reachable roads</span><strong id="access-length"></strong><span>Unique network length</span></div>
+              <div class="distance-stat"><span class="stat-caption">Reachable toparchies</span><strong id="access-topo-count"></strong><span id="access-budget-label"></span></div>
+            </div>
+            <div id="access-legend" class="analysis-legend access-legend"></div>
+            <p class="result-detail">Travel-time bands represent minimum moving time from the origin to points on the roads, including partial edges at the time-budget limit.</p>
+            <div class="result-actions"><button id="export-access" class="outline-button">Reachable roads GeoJSON</button><button id="export-access-topos" class="outline-button">Toparchies CSV</button><button id="share-access" class="outline-button">Share accessibility link</button><button id="clear-access" class="text-button">Clear area</button></div>
+            <div id="share-access-panel" class="share-panel" hidden><label for="access-link">Reproducible accessibility URL</label><input id="access-link" readonly><button id="copy-access-link" type="button" class="outline-button">Copy link</button><p id="share-access-status" class="result-detail" role="status"></p></div>
+            <h3>Reachable toparchies</h3><div id="access-topos"></div>
+          </section>
+      </div>
+    </aside>
+  </main>
+
+  <dialog id="about-dialog">
+    <div class="modal-header"><h2>About the atlas</h2><button id="close-about" class="close-button" aria-label="Close">×</button></div>
+    <div class="modal-content">
+      <p class="lead">Viae Palaestinae is an interactive research prototype for exploring the reconstructed pre-Roman road network of Palestine, including possible journeys through this landscape during the early Roman period.</p>
+      <h3>Research project and data provenance</h3>
+      <div class="about-project">
+        <p class="project-name">Travel and Mobility in Hellenistic and Early Roman Palestine (TRAMP)</p>
+        <dl class="project-meta">
+          <dt>Host institution</dt><dd>Jagiellonian University, Faculty of History</dd>
+          <dt>Principal investigator</dt><dd>Dr hab. Michał Wiktor Marciak</dd>
+          <dt>Funding</dt><dd>National Science Centre, Poland (NCN), SONATA BIS 10</dd>
+          <dt>Grant number</dt><dd>2020/38/E/HS3/00031</dd>
+          <dt>Period studied</dt><dd>332 BCE – 70 CE</dd>
+        </dl>
+        <p><a href="https://projekty.ncn.gov.pl/en/?projekt_id=491106" target="_blank" rel="noopener">Official NCN project record ↗</a></p>
+      </div>
+      <p>The TRAMP project investigates how mobility shaped life in Hellenistic and early Roman Palestine. It brings historical and textual research together with archaeology, field survey, remote sensing and GIS to understand the infrastructure and experience of ancient travel.</p>
+      <p>The atlas uses the project's reconstructed road network and accompanying archaeological datasets supplied by Daniel Sobczyński. The reconstruction was undertaken through GIS research documented in the project notes (2021–2026), including regional syntheses for Perea, Galilee, Samaria and Judea, and the coastal plain and Shephelah. The network was completed and checked for continuity across these regions in February 2026; the supporting <em>Connections</em> documentation was consolidated in March 2026.</p>
+      <h3>Reconstructing the roads</h3>
+      <ul class="about-sources">
+        <li><strong>Historical cartography:</strong> PEF Survey of Palestine (1872–1880), PEF Survey of Eastern Palestine (1881), Karte des Ostjordanlandes (1890), German military maps (1918) and other historical mapping. Ancient and later road traces were digitised and compared.</li>
+        <li><strong>Remote sensing:</strong> archival CORONA imagery, contemporary satellite and aerial imagery, and the identification of surviving traces such as hollow ways, road remains and rock-cut steps.</li>
+        <li><strong>GIS modelling:</strong> least-cost paths and corridors between toparchy centres, using ASTER GDEM and SRTM terrain data, slope-based cost surfaces and variants of the Tobler hiking function.</li>
+        <li><strong>Archaeological and historical evidence:</strong> the distribution and chronology of settlements, previous archaeological research and surveys, historical itineraries and texts, and non-invasive field verification, including survey seasons in 2023 and 2024.</li>
+      </ul>
+      <p>These strands of evidence were synthesised to reconstruct plausible connections, not to assert that every mapped segment is archaeologically attested. The source layer distinguishes the original codes (LCP, RIR, OR and FIELDWORK) and their combinations; it is not a quantified confidence scale.</p>
+      <h3>Version and suggested citation</h3>
+      <div class="about-project"><p><strong>Atlas version:</strong> <span id="atlas-version">0.7.0</span><br><strong>Dataset:</strong> <span id="dataset-version">TRAMP atlas snapshot 1</span></p><p class="fingerprint">Dataset SHA-256: <code id="dataset-fingerprint"></code><br>DEM SHA-256: <code id="dem-fingerprint"></code></p><p>This is an atlas-assigned snapshot identifier, not an official TRAMP release number. The fingerprints distinguish the exact supplied input files.</p><label for="citation-text">Suggested citation (draft)</label><textarea id="citation-text" readonly rows="4"></textarea><button id="copy-citation" class="outline-button" type="button">Copy citation</button><p id="citation-status" class="result-detail" role="status"></p></div>
+      <h3>Datasets in this edition</h3>
+      <div class="about-data-grid">
+        <div><strong>111</strong><span>Road records</span></div><div><strong>387</strong><span>Source sections</span></div>
+        <div><strong>39</strong><span>Toparchy centres</span></div><div><strong>1,519</strong><span>Archaeological sites</span></div>
+      </div>
+      <p>The supplied <code>PreromanPalestine.gpkg</code> preserves site-level source and dating information. Sources recorded in the inventory include Hadashot Arkheologiyot, Pleiades, MEGA-Jordan, the Digital Atlas of the Roman Empire, South Samaria Survey, and published studies such as Syon (2015), Sagiv (2003) and Faust and Safrai (2015). Later and undated records remain available for comparison. Individual site records retain their original source descriptions.</p>
+      <h3>Selected project publications</h3>
+      <ul class="about-publications">
+        <li>Marciak, M., Szypuła, B. &amp; Sobczyński, D. (2023). <a href="https://doi.org/10.1007/s12520-023-01820-6" target="_blank" rel="noopener">In search of ancient pre-Roman imperial roads: state of research and some methodological recommendations.</a> <em>Archaeological and Anthropological Sciences</em>.</li>
+        <li>Marciak, M., Sobczyński, D., Abadi, O., Szypuła, B., Schwimmer, L. &amp; Čilová, M. (2023). <a href="https://doi.org/10.3390/rs15184545" target="_blank" rel="noopener">In search of ancient pre-Roman Imperial roads: a case study of the application of remote sensing in road archaeology in the Southern Levant.</a> <em>Remote Sensing</em>.</li>
+      </ul>
+      <p class="about-note">The journey-planning interface is a research prototype using this dataset. Its current routing model is distinct from the original reconstruction procedure.</p>
+      <h3>Route calculation</h3><p>Routes minimise the sum of WGS84 geodesic distances along unique consecutive vertex-to-vertex edges of the original road layer. A shared, identical XY vertex forms a junction; intersections without a shared vertex are not automatically connected. The graph contains 22,774 vertices and 23,252 unique edges in one connected component. Map-selected points are projected onto the nearest segment and linked proportionally to its graph endpoints.</p>
+      <p>Source categories are displayed as recorded in the road-source layer; they do not currently constrain routing. Travel modes and baseline speeds follow the <a href="https://www.itiner-e.org/documentation" target="_blank" rel="noopener">Itiner-e routing documentation</a> (walking 4, ox cart 2, pack animal 4.5, horse courier 6 km/h). Time is moving time, excluding rest and overnight stops. The travel-day budget is a user-selected scenario, not an asserted historical norm.</p>
+      <p id="terrain-method">Without a valid elevation raster, estimated time = distance / nominal speed. This is a flat-terrain scenario, not an estimate of travel friction in the actual landscape.</p>
+      <p>Least-ascent routing minimises cumulative positive elevation changes sampled along the chosen direction of the route, with distance as a tie-breaker. It can select a much longer route. Ascent and descent are estimates at the DEM processing resolution. Time costs for partial edges selected on the map are prorated; ascent and descent use the interpolated elevation samples of the traversed portion. The elevation chart shows sampled contemporary terrain along the actual selected route. Site markers show the nearest position along the route, not elevations of the sites themselves.</p>
+      <h3>Sites along the journey</h3><p>Sites are selected by distance to the chosen route in WGS84 / UTM zone 36N (EPSG:32636). The nearest point on the route determines sequence and cumulative distance along the journey. Corridor selection includes sites near a modelled journey, not necessarily places the traveller visited. Dating filters use the original descriptive text, not exact occupation intervals. Exports retain original metadata and include the corridor radius, chainage and offset.</p>
+      <h3>Multi-stop itineraries and accessibility</h3><p>Ordered intermediate stops constrain the route, with each leg optimised independently. Archaeological-site endpoints are snapped to the closest reconstructed edge if within 2 km; snap distances are displayed and off-network travel is excluded. The profile follows the entire traversed route, including repeated links. Corridor inventory entries are unique sites and use their nearest route position; ties use the earliest chainage. Shared URLs encode the ordered endpoints, objectives, travel settings, filters, and exact dataset/DEM hashes. Links with incompatible versions are not silently recalculated.</p><p>Source coverage is measured in WGS84 / UTM zone 36N from source-segment overlap within 3 m perpendicular distance, with an alignment threshold of 20° and clipping to source-segment extents. Overlapping records are unioned as code combinations along each traversed fraction; unmatched length remains explicit. This is a geometric association, not a confidence assessment. Per-code lengths are non-exclusive.</p><p>Accessibility uses time-weighted Dijkstra from the chosen origin, clipping both ends of each road edge to the remaining moving-time budget and deriving four bands of equal time width. It reports unique reachable road length and reachable toparchy nodes, not a continuous off-road isochrone. No rest, overnight stops, river crossings off-network, or archaeological certainty are implied.</p><p>The model cannot establish the date of travel or historical authenticity of a particular itinerary. Click a road or source section to inspect its recorded geometry, source and length; overlapping sections can be selected individually. Site symbols and close-zoom labels follow the active inventory filters. Map images and elevation-profile PNG/CSV exports preserve the current route and visible map content. Profile samples are estimated contemporary terrain elevations along the modelled route.</p>
+      <h3>Map and data access</h3><p>The terrain map combines hypsometric colours derived directly from the supplied SRTM DEM and a separately adjustable, semi-transparent supplied SRTM hillshade. The raster coverage fades into neutral land at its outer edges; beyond that coverage, no terrain is inferred. The offline geographic reference is a modern, generalised coast outline derived from Natural Earth 1:10m v4.1.0 via QGIS. Inland water boundaries and ancient shorelines are not reconstructed. No modern roads, political borders or internet basemap are used. Leaflet and the atlas data are bundled locally.</p>
+      <p>This prototype is for review of the supplied research data. Public release and data licensing will be agreed with the rights holders before publication.</p>
+    </div>
+  </dialog>
+  <script src="assets/vendor/leaflet/leaflet.js"></script>
+  <script src="data/atlas-data.js"></script>
+  <script src="data/terrain-data.js"></script>
+  <script src="data/evidence-data.js"></script>
+  <script src="assets/routing.js"></script>
+  <script src="assets/route-sites.js"></script>
+  <script src="assets/elevation-profile.js"></script>
+  <script src="assets/identify.js"></script>
+  <script src="assets/atlas-export.js"></script>
+  <script src="assets/research.js"></script>
+  <script src="assets/app.js"></script>
+</body>
+</html>

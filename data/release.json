@@ -1,0 +1,30 @@
+{
+  "atlas_version": "0.7.0",
+  "dataset_version": "TRAMP atlas snapshot 1",
+  "dataset_version_note": "Atlas-assigned snapshot identifier; not an official TRAMP release.",
+  "dataset_sha256": "f2680fc77de774513985ed96c4143f4d69f715f855259695d5b03e6c5cb8564e",
+  "dem_sha256": "b970b605add375af5bd62804d1b7bca6630ebe1d6028c3a5bbc9890b8975b90c",
+  "source_matching": {
+    "atlas_dataset_sha256": "f2680fc77de774513985ed96c4143f4d69f715f855259695d5b03e6c5cb8564e",
+    "projection": "EPSG:32636",
+    "tolerance_m": 3,
+    "max_angle_degrees": 20,
+    "method": "Aligned source-segment interval clipped to 3 m perpendicular distance and source segment extent; union codes by edge fraction.",
+    "source_codes": [
+      "LCP",
+      "RIR",
+      "OR",
+      "FIELDWORK"
+    ],
+    "graph_edges": 23252,
+    "edges_with_match": 23250,
+    "network_length_m": 3419417.799999994,
+    "matched_length_m": 3417585.5955446316
+  },
+  "derived_assets": {
+    "data/atlas-data.js": "f5377246501ad3c1bcf34b95a99248e9e0db89fff5db11bdcd95425cb064b952",
+    "data/terrain-data.js": "72ff30e56d7e4d797f231257473cb49c6d4572fc987ab7e165b83242939f4b47",
+    "data/evidence-data.js": "d97f42dc0823f2253d80b91560dbd7df503256f018f54d3e7c7b270c2435133a"
+  },
+  "status": "Pre-publication research prototype; formal citation, data licensing and release scope pending confirmation"
+}
