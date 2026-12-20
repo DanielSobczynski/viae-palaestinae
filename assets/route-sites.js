@@ -58,7 +58,7 @@
     return matches.map((m,i)=>{
       const p=m.feature.properties,[lon,lat]=m.feature.geometry.coordinates;
       return {
-        sequence:i+1,site_id:p.fid??"",name:p.name??"",type:p.type??"",dating:p.dating??"",century:p.century??"",size_class:p.size??"",area:p.area??"",source:p.source??"",comments:p.comments??"",
+        sequence:i+1,site_id:p.fid??"",name:p.name??"",type:p.type??"",dating:p.dating??"",century:p.century??"",size_class:p.size??"",area:p.area??"",source:p.source??"",comments:p.comments??"",context_sha256:context.contextHash??"",record_ref:p.id??"",link:p.link??"",features:p.features??"",mode:context.mode??"",time_to_nearest_point_h:m.hours??null,
         longitude:lon,latitude:lat,chainage_km:+(m.chainageM/1000).toFixed(3),distance_from_route_m:+m.distanceM.toFixed(1),corridor_m:context.radiusM,
         chronology_filter:context.chronology,departure:context.departure,destination:context.destination,route_objective:context.objective,route_distance_km:context.routeKm??null,dem_sha256:context.demHash??null,dataset:context.dataset,dataset_sha256:context.datasetHash,atlas_version:context.atlasVersion??null,dataset_version:context.datasetVersion??null,ordered_stops:context.stops?JSON.stringify(context.stops):null
       };

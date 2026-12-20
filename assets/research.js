@@ -1,7 +1,7 @@
 /* Multi-leg routing, versioned permalink state and evidence accounting. */
 (function(root,factory){if(typeof module==="object"&&module.exports)module.exports=factory();else root.AtlasResearch=factory();})(typeof globalThis!=="undefined"?globalThis:this,function(){
  "use strict";
- const VERSION="0.7.0",DATA_VERSION="TRAMP atlas snapshot 1",MAX_STOPS=12;
+ const VERSION="0.9.0",DATA_VERSION="Atlas snapshot 2",MAX_STOPS=12;
  const CODES=["LCP","RIR","OR","FIELDWORK"];
  const sameEndpoint=(a,b)=>Number.isInteger(a.node)&&a.node===b.node||Number.isInteger(a.edge)&&a.edge===b.edge&&Math.abs(a.t-b.t)<1e-10;
  function solveJourney(engine,endpoints,metric){
@@ -66,7 +66,7 @@
      const hours=Number(p.get("hours"));if(refs.length!==1||!Number.isFinite(hours)||hours<1||hours>72)throw Error("Invalid accessibility link");return {kind,refs,mode,hours};
    }
    const objective=p.get("objective"),day=Number(p.get("day")),radius=Number(p.get("radius")),dating=p.get("dating");
-   if(refs.length<2||refs.length>MAX_STOPS+2||!["distance","time","ascent"].includes(objective)||![6,8,10,12].includes(day)||![100,250,500,1000,2000,5000].includes(radius)||!["all","hellenistic","early","roman","unknown"].includes(dating))throw Error("Invalid shared journey settings");
+   if(refs.length<2||refs.length>MAX_STOPS+2||!["distance","time","ascent"].includes(objective)||![6,8,10,12].includes(day)||![100,250,500,1000,2000,5000].includes(radius)||!["all","hellenistic","early","roman","unknown","persian","er","general","late","byzantine"].includes(dating))throw Error("Invalid shared journey settings");
    return {kind,refs,mode,objective,day,radius,dating,alternatives:p.get("alternatives")==="1",highlights:p.get("highlights")!=="0"};
  }
  function edgeCoord(graph,index,f){const [a,b]=graph.edges[index],u=graph.nodes[a],v=graph.nodes[b];return [u[0]+(v[0]-u[0])*f,u[1]+(v[1]-u[1])*f];}

@@ -339,3 +339,14 @@ button:disabled{opacity:.45;cursor:default}
 #profile-waypoint-key{display:inline-flex;align-items:center;gap:4px}
 #access-topos .route-site-item{display:flex;justify-content:space-between;align-items:center;gap:12px}
 #access-result .time-stat strong{font-size:clamp(20px,2vw,29px)}
+#categories{font-size:11px;color:var(--green);padding:4px 0 6px 6px}#categories summary{cursor:pointer;font-weight:600}#category-list{padding-top:5px}.water-name.leaflet-tooltip{background:none;border:none;box-shadow:none;font:italic 13px Georgia,serif;color:#215977;text-shadow:0 0 3px white,0 0 3px white}.water-name:before{display:none}.popup-panel{max-height:40vh;overflow:auto;overflow-wrap:anywhere}.map-tools{width:205px}@media(max-width:680px){.map-tools{width:165px}.layers-panel{max-height:34vh}}
+.analysis-block{display:grid;gap:8px;margin:12px 0;font-size:12px;color:var(--green);min-width:0;grid-template-columns:minmax(0,1fr)}
+.analysis-block select{min-width:0;width:100%;font-size:12px}
+.analysis-block summary{cursor:pointer;font-weight:650;padding:8px 0}
+.analysis-block details{border-top:1px solid var(--line)}
+.analysis-block p{margin:5px 0 8px;line-height:1.45;font-size:11px;color:#686958}
+.metric-row{width:100%;display:flex;justify-content:space-between;align-items:center;gap:5px;border:0;background:transparent;padding:6px;color:var(--green);font-size:11px;text-align:left}
+.metric-row:hover,.metric-row[aria-pressed=true]{background:#e5eade;border-radius:4px}
+#density{background:#e5eade;padding:10px;border-radius:4px;font:18px Georgia,serif}
+#gap-list,#reached-list{max-height:250px;overflow:auto;margin-bottom:8px}
+#water-info{display:block;font-size:12px;color:#27657c}

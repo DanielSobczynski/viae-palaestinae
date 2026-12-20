@@ -1,8 +1,9 @@
 const assert=require("node:assert/strict"),fs=require("node:fs"),vm=require("node:vm"),path=require("node:path");
 const routing=require("../assets/routing.js"),sites=require("../assets/route-sites.js");
 const context={window:{}};
-for(const name of ["atlas-data","terrain-data"])vm.runInNewContext(fs.readFileSync(path.join(__dirname,"../data/"+name+".js"),"utf8"),context);
+for(const name of ["atlas-data","terrain-data","context"])vm.runInNewContext(fs.readFileSync(path.join(__dirname,"../data/"+name+".js"),"utf8"),context);
 const D=context.window.ATLAS_DATA,T=context.window.ATLAS_TERRAIN;
+D.settlements.features=context.window.ATLAS_CONTEXT.sites.map(p=>({type:"Feature",properties:p,geometry:{type:"Point",coordinates:p.xy}}));
 assert(T,"Real terrain asset expected");
 assert.equal(T.meta.atlas_dataset_sha256,D.meta.sha256);
 assert.equal(T.passability.length,D.graph.edges.length);
@@ -14,7 +15,7 @@ const engine=routing.createEngine(D.graph,T);
 assert.deepEqual(engine.availableObjectives(),["distance","time","ascent"]);
 const top=new Map(D.toparchies.features.map(f=>[f.properties.name,{node:f.properties.node}]));
 const index=sites.createIndex(D.settlements.features);
-assert.equal(index.count,1519);
+assert.equal(index.count,8524);
 for(const [a,b] of [["Jerusalem","Gaza"],["Jerusalem","Jericho"],["Jerusalem","Sepphoris"],["Jerusalem","Sebaste"],["Gadara","Heshbon"]]){
  const start=top.get(a),end=top.get(b),d=engine.solve(start,end,"distance"),t=engine.solve(start,end,"time"),g=engine.solve(start,end,"ascent");
  assert(d&&t&&g);
@@ -34,12 +35,12 @@ for(const [a,b] of [["Jerusalem","Gaza"],["Jerusalem","Jericho"],["Jerusalem","S
 }
 const j=engine.solve(top.get("Jerusalem"),top.get("Jericho"),"distance");
 const jSites=index.find(j,500);
-assert.equal(jSites.length,6);
-assert(jSites[0].feature.properties.name==="Jerusalem");
+assert.equal(jSites.length,309);
+assert.equal(index.find(j,500,f=>f.properties.focus).length,34);
 assert(jSites.every(m=>Number.isFinite(m.distanceM)));
 const ctx={radiusM:500,chronology:"All records",departure:"Jerusalem",destination:"Jericho",objective:"Shortest distance",dataset:D.meta.dataset,datasetHash:D.meta.sha256};
 const geo=sites.geojson(jSites,ctx),csv=sites.csv(jSites,ctx);
-assert.equal(geo.features.length,6);assert(csv.startsWith("\uFEFFsequence,site_id,"));
+assert.equal(geo.features.length,309);assert(csv.startsWith("\uFEFFsequence,site_id,"));
 assert.equal(geo.features[0].properties.corridor_m,500);
 assert(geo.features.every((f,i)=>f.properties.sequence===i+1&&f.geometry.type==="Point"));
 const safe=sites.csv([{feature:{properties:{name:"=1+1"},geometry:{type:"Point",coordinates:[35,32]}},chainageM:0,distanceM:0}],ctx);

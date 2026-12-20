@@ -111,13 +111,13 @@ ij=np.array(list(edges)); vals=np.array(list(edges.values()))
 mat=coo_matrix((np.r_[vals,vals],(np.r_[ij[:,0],ij[:,1]],np.r_[ij[:,1],ij[:,0]])),shape=(len(nodes),len(nodes))).tocsr()
 nc,lab=connected_components(mat,directed=False)
 metadata={"dataset":args.gpkg.name,"sha256":hashlib.sha256(args.gpkg.read_bytes()).hexdigest(),
-          "roads":len(roads),"sources":len(sources),"settlements":len(settlements),"toparchies":len(toparchies),
+          "roads":len(roads),"sources":len(sources),"settlements":8524,"toparchies":len(toparchies),
           "nodes":len(nodes),"edges":len(edges),"components":int(nc),
           "unique_km":round(sum(edges.values())/1000,3),
           "bounds":[[min(p[1] for p in nodes),min(p[0] for p in nodes)],[max(p[1] for p in nodes),max(p[0] for p in nodes)]],
           "source_counts":dict(Counter(f["properties"]["source"] for f in sources)),
           "coast":"Natural Earth 1:10m v4.1.0, derived from QGIS world_map.gpkg; clipped and dissolved. Modern geographical reference only." if coast else None}
-data={"meta":metadata,"roads":collection(roads),"sources":collection(sources),"toparchies":collection(toparchies),"settlements":collection(settlements),
+data={"meta":metadata,"roads":collection(roads),"sources":collection(sources),"toparchies":collection(toparchies),"settlements":collection([]),
       "coast":coast,"graph":{"nodes":nodes,"edges":[[a,b,d] for (a,b),d in edges.items()]}}
 args.output.parent.mkdir(exist_ok=True,parents=True)
 args.output.write_text("window.ATLAS_DATA = "+json.dumps(data,ensure_ascii=False,separators=(",",":"),allow_nan=False).replace("</","<\\/")+";\n",encoding="utf-8")

@@ -16,7 +16,7 @@
       <span><span class="brand-title">Viae Palaestinae</span><span class="brand-sub">Ancient road atlas &amp; journey planner</span></span>
     </a>
     <div class="header-right">
-      <span class="research-label">Research prototype · v0.7</span>
+      <span class="research-label">Research prototype · v0.9</span>
       <button id="about-button" class="outline-button">About the atlas</button>
     </div>
   </header>
@@ -26,7 +26,7 @@
       <div class="sidebar-head">
         <nav class="tabs" aria-label="Atlas tools">
           <button class="tab active" id="journey-tab" data-panel="journey" aria-selected="true">Journey planner</button>
-          <button class="tab" id="explore-tab" data-panel="explore" aria-selected="false">Explore Preroman Sites</button>
+          <button class="tab" id="explore-tab" data-panel="explore" aria-selected="false">Explore sites & crossings</button>
           <button class="tab" id="access-tab" data-panel="access" aria-selected="false">Accessibility</button>
         </nav>
       </div>
@@ -66,16 +66,16 @@
         </section>
 
         <section id="explore-panel" class="tool-panel" hidden>
-          <div class="section-intro"><h1>Explore Preroman Sites</h1><p>Search the archaeological inventory and centres of toparchies. Later and undated records remain available for comparison.</p></div>
+          <div class="section-intro"><h1>Explore sites & crossings</h1><p>Search the archaeological inventory and centres of toparchies. Later and undated records remain available for comparison.</p></div>
           <div class="search-fields">
             <label for="place-search">Place name</label>
             <input id="place-search" type="search" placeholder="Search by name…" autocomplete="off">
             <label for="place-kind">Place category</label>
-            <select id="place-kind"><option value="all">All archaeological sites and toparchies</option><option value="toparchies">Toparchies only</option><option value="settlements">Archaeological sites only</option></select>
+            <select id="place-kind"><option value="all">All places</option><option value="toparchies">Toparchies only</option><option value="cross">Jordan crossings</option><option value="settlements">Archaeological sites only</option></select>
             <label for="type-filter">Site type</label>
             <select id="type-filter"><option value="">All site types</option></select>
             <label for="dating-filter">Dating (source description)</label>
-            <select id="dating-filter"><option value="">All chronological descriptions</option><option value="hellenistic">Contains Hellenistic</option><option value="roman">Contains Roman</option><option value="early roman">Contains Early Roman</option><option value="byzantine">Contains Byzantine</option><option value="unknown">Not specified</option></select>
+            <select id="dating-filter"><option value="">All chronological descriptions</option><option value="focus">Hellenistic or Early Roman · explicit</option><option value="hellenistic">Contains Hellenistic</option><option value="roman">Contains Roman</option><option value="early roman">Contains Early Roman</option><option value="byzantine">Contains Byzantine</option><option value="unknown">Not specified</option></select>
           </div>
           <div class="search-meta"><span id="search-count"></span><button id="reset-search" class="text-button">Reset filters</button></div>
           <div id="search-results" class="search-results" role="list"></div>
@@ -95,7 +95,7 @@
         </section>
       </div>
       <footer class="sidebar-footer">
-        <span><strong>39</strong> toparchies</span><span class="footer-divider"></span><span><strong>1,519</strong> sites</span><span class="footer-divider"></span><span><strong>111</strong> roads</span>
+        <span><strong>39</strong> toparchies</span><span class="footer-divider"></span><span><strong>8,524</strong> sites</span><span class="footer-divider"></span><span><strong>111</strong> roads</span>
       </footer>
     </aside>
     <section class="map-workspace" aria-label="Map and elevation profile">
@@ -114,6 +114,11 @@
           <label class="layer-option"><input id="layer-toparchies" type="checkbox" checked><span class="point-key toparchy-key"></span><span>Toparchies</span></label>
           <label class="layer-option"><input id="layer-sites" type="checkbox" checked><span class="point-key site-key"></span><span>Archaeological sites</span></label>
           <div class="layer-rule"></div>
+          <details id="categories"><summary>Site categories</summary><div id="category-list"></div><label class="layer-option"><input id="focus-only" type="checkbox" checked>Hellenistic / Early Roman only</label></details>
+          <label class="layer-option"><input id="cross-layer" type="checkbox" checked><span class="point-key" style="background:#19548a"></span>Jordan crossings</label>
+          <label class="layer-option"><input id="water-layer" type="checkbox" checked><span class="line-key" style="border-color:#4986a2"></span>Rivers &amp; lakes</label>
+          <label class="layer-option"><input id="wadi" type="checkbox">Minor drainage lines</label>
+          <p class="layer-caption">1918 crossings · modern water reference</p>
           <div id="terrain-controls" hidden>
             <div id="dem-controls" hidden>
               <label class="layer-option"><input id="layer-dem" type="checkbox" checked><span class="dem-key"></span><span>Elevation (DEM)</span></label>
@@ -148,7 +153,7 @@
             <div><small id="profile-destination-elev"></small><strong id="profile-destination"></strong><span class="endpoint-circle end"></span></div>
           </div>
           <canvas id="elevation-canvas" tabindex="0" role="img" aria-label="Elevation in metres along the journey. Use left and right arrow keys to inspect the route."></canvas>
-          <div class="profile-footer"><span id="profile-inspect">Move over the profile to locate a point on the map.</span><span class="profile-legend"><i></i> Sites near route <span id="profile-waypoint-key" hidden><i style="background:#7654a2"></i> Intermediate stops</span></span></div>
+          <div class="profile-footer"><span id="profile-inspect">Move over the profile to locate a point on the map.</span><span class="profile-legend"><i></i> Sites <span style="color:#19548a">◆ Crossings</span> <span id="profile-waypoint-key" hidden><i style="background:#7654a2"></i> Intermediate stops</span></span></div>
         </div>
       </section>
     </section>
@@ -177,6 +182,7 @@
               <h3>Toparchies along the route</h3>
               <div id="route-stops"></div>
             </div>
+            <details class="mode-comparison" open id="cross-panel"><summary id="cross-title"></summary><div id="cross-results"></div><p class="result-detail">1918 map records within the site corridor. Time refers to the nearest point on the route. Proximity alone cannot establish a crossing.</p><div class="site-export-buttons"><button id="cross-csv" class="outline-button">Crossings CSV</button><button id="cross-geo" class="outline-button">GeoJSON</button></div></details>
             <button id="jump-sites" type="button" class="site-jump-button">Explore sites along the journey ↓</button>
             <div class="result-actions">
               <button id="export" class="outline-button">Download route GeoJSON</button>
@@ -186,12 +192,19 @@
             <div id="share-journey-panel" class="share-panel" hidden><label for="journey-link">Reproducible journey URL</label><input id="journey-link" readonly><button id="copy-journey-link" type="button" class="outline-button">Copy link</button><p id="share-journey-status" class="result-detail" role="status"></p></div>
             <section class="route-sites-panel" id="route-sites-panel" aria-label="Archaeological sites near the route">
               <div class="site-section-heading"><h3>Sites along the journey</h3><span id="route-site-count" class="site-count"></span></div>
-              <p class="result-detail">Sites from the archaeological inventory, ordered from departure to destination.</p>
+              <p class="result-detail">DAAHL records, independent of map visibility. The radius also applies to historical crossings.</p>
               <div class="site-settings">
                 <div><label for="site-radius">Distance from route</label><select id="site-radius"><option value="100">100 m</option><option value="250">250 m</option><option value="500" selected>500 m</option><option value="1000">1 km</option><option value="2000">2 km</option><option value="5000">5 km</option></select></div>
-                <div><label for="route-site-dating">Dating description</label><select id="route-site-dating"><option value="all">All records</option><option value="hellenistic">Hellenistic</option><option value="early">Hellenistic or Early Roman</option><option value="roman">Roman (any)</option><option value="unknown">Not specified</option></select></div>
+                <div><label for="route-site-dating">Dating description</label><select id="route-site-dating"><option value="all">All records</option><option value="hellenistic">Hellenistic</option><option value="early" selected>Hellenistic or Early Roman · explicit</option><option value="roman">Roman (any)</option><option value="unknown">Not specified</option></select></div>
               </div>
-              <label class="site-highlight-label"><input id="highlight-route-sites" type="checkbox" checked> Highlight matching sites on map</label>
+              <div class="analysis-block">
+<label for="route-theme">Site category</label><select id="route-theme"></select>
+<strong id="density"></strong>
+<details open><summary>Categories in the selected period</summary><div id="theme-counts"></div></details>
+<details><summary>Compare periods for this category</summary><div id="period-counts"></div><p>Counts use explicit period tags. A record may appear in several periods or categories.</p></details>
+<button class="outline-button" id="save-analysis">Download comparison CSV</button>
+<details open><summary>Water supply along the route</summary><strong id="water-info"></strong><p>All water records in the chosen period and corridor. Gaps follow the route and include its ends. Records do not establish drinking water availability.</p><div id="gap-list"></div><button id="save-gaps" class="outline-button">Water intervals CSV</button></details>
+</div><label class="site-highlight-label"><input id="highlight-route-sites" type="checkbox" checked> Highlight matching sites on map</label>
               <p class="result-detail" id="route-site-model-note"></p>
               <div class="site-export-buttons"><button id="export-sites-csv" class="outline-button">Download sites CSV</button><button id="export-sites-geojson" class="outline-button">GeoJSON</button></div>
               <div id="route-site-results" class="route-site-results"></div>
@@ -210,7 +223,11 @@
             <p class="result-detail">Travel-time bands represent minimum moving time from the origin to points on the roads, including partial edges at the time-budget limit.</p>
             <div class="result-actions"><button id="export-access" class="outline-button">Reachable roads GeoJSON</button><button id="export-access-topos" class="outline-button">Toparchies CSV</button><button id="share-access" class="outline-button">Share accessibility link</button><button id="clear-access" class="text-button">Clear area</button></div>
             <div id="share-access-panel" class="share-panel" hidden><label for="access-link">Reproducible accessibility URL</label><input id="access-link" readonly><button id="copy-access-link" type="button" class="outline-button">Copy link</button><p id="share-access-status" class="result-detail" role="status"></p></div>
-            <h3>Reachable toparchies</h3><div id="access-topos"></div>
+            <div class="analysis-block"><h3>Accessible sites <span class="site-count" id="reached-count"></span></h3>
+<label for="access-theme">Site category</label><select id="access-theme"></select><label for="access-date">Period</label><select id="access-date"></select>
+<label for="access-offset">Maximum distance to road</label><select id="access-offset"><option value="100">100 m</option><option value="250">250 m</option><option value="500" selected>500 m</option><option value="1000">1 km</option><option value="2000">2 km</option></select>
+<p>Time to the nearest point on the network. The final off-road section is excluded.</p>
+<label><input type="checkbox" id="mark-access" checked> Highlight sites on map</label><button class="outline-button" id="access-save">Accessible sites CSV</button><div id="reached-list"></div><button class="text-button" id="more-access">Show more</button></div><h3>Reachable toparchies</h3><div id="access-topos"></div>
           </section>
       </div>
     </aside>
@@ -243,14 +260,16 @@
       </ul>
       <p>These strands of evidence were synthesised to reconstruct plausible connections, not to assert that every mapped segment is archaeologically attested. The source layer distinguishes the original codes (LCP, RIR, OR and FIELDWORK) and their combinations; it is not a quantified confidence scale.</p>
       <h3>Version and suggested citation</h3>
-      <div class="about-project"><p><strong>Atlas version:</strong> <span id="atlas-version">0.7.0</span><br><strong>Dataset:</strong> <span id="dataset-version">TRAMP atlas snapshot 1</span></p><p class="fingerprint">Dataset SHA-256: <code id="dataset-fingerprint"></code><br>DEM SHA-256: <code id="dem-fingerprint"></code></p><p>This is an atlas-assigned snapshot identifier, not an official TRAMP release number. The fingerprints distinguish the exact supplied input files.</p><label for="citation-text">Suggested citation (draft)</label><textarea id="citation-text" readonly rows="4"></textarea><button id="copy-citation" class="outline-button" type="button">Copy citation</button><p id="citation-status" class="result-detail" role="status"></p></div>
+      <div class="about-project"><p><strong>Atlas version:</strong> <span id="atlas-version">0.9.0</span><br><strong>Dataset:</strong> <span id="dataset-version">Atlas snapshot 2</span></p><p class="fingerprint">Road source SHA-256: <code id="dataset-fingerprint"></code><br>DEM SHA-256: <code id="dem-fingerprint"></code></p><p>This is an atlas-assigned snapshot identifier, not an official TRAMP release number. The release manifest lists additional layer fingerprints.</p><label for="citation-text">Suggested citation (draft)</label><textarea id="citation-text" readonly rows="4"></textarea><button id="copy-citation" class="outline-button" type="button">Copy citation</button><p id="citation-status" class="result-detail" role="status"></p></div>
       <h3>Datasets in this edition</h3>
       <div class="about-data-grid">
         <div><strong>111</strong><span>Road records</span></div><div><strong>387</strong><span>Source sections</span></div>
-        <div><strong>39</strong><span>Toparchy centres</span></div><div><strong>1,519</strong><span>Archaeological sites</span></div>
+        <div><strong>39</strong><span>Toparchy centres</span></div><div><strong>8,524</strong><span>Archaeological sites</span></div>
       </div>
-      <p>The supplied <code>PreromanPalestine.gpkg</code> preserves site-level source and dating information. Sources recorded in the inventory include Hadashot Arkheologiyot, Pleiades, MEGA-Jordan, the Digital Atlas of the Roman Empire, South Samaria Survey, and published studies such as Syon (2015), Sagiv (2003) and Faust and Safrai (2015). Later and undated records remain available for comparison. Individual site records retain their original source descriptions.</p>
-      <h3>Selected project publications</h3>
+      <p>Daniel Sobczyński prepared seven thematic layers from the Digital Archaeological Atlas of the Holy Land (DAAHL). The 10,983 entries are grouped into 8,524 records by SiteNo or, where absent, name and coordinates. One record can have several categories. The default map shows settlement records explicitly tagged Hellenistic (including Early and Late) or Early Roman. These dates describe sites and may not date individual features. Map filters, discovery and journey inventories are independent.</p>
+<h3>Jordan crossings and hydrography</h3><p>Daniel Sobczyński digitised 64 potential crossing locations from the German Vermessungsabteilung maps of Palestine (1918, 1:50,000) for TRAMP. Original names and positions are retained. The source layer has no separate crossing-type field. A mapped crossing does not establish ancient use. The road graph remains unchanged.</p>
+<p>Modern reference hydrography uses <a href="https://www.hydrosheds.org/products/hydrorivers">HydroRIVERS v1.0</a> (Lehner &amp; Grill, 2013, Hydrological Processes 27, 2171–2186) and <a href="https://www.naturalearthdata.com/">Natural Earth</a> 1:10m lakes. Lines show modelled drainage with upstream area ≥300 km² and optional smaller channels ≥80 km². Flow permanence, precise river position and ancient shorelines are unknown.</p>
+<h3>Selected project publications</h3>
       <ul class="about-publications">
         <li>Marciak, M., Szypuła, B. &amp; Sobczyński, D. (2023). <a href="https://doi.org/10.1007/s12520-023-01820-6" target="_blank" rel="noopener">In search of ancient pre-Roman imperial roads: state of research and some methodological recommendations.</a> <em>Archaeological and Anthropological Sciences</em>.</li>
         <li>Marciak, M., Sobczyński, D., Abadi, O., Szypuła, B., Schwimmer, L. &amp; Čilová, M. (2023). <a href="https://doi.org/10.3390/rs15184545" target="_blank" rel="noopener">In search of ancient pre-Roman Imperial roads: a case study of the application of remote sensing in road archaeology in the Southern Levant.</a> <em>Remote Sensing</em>.</li>
@@ -262,7 +281,7 @@
       <p>Least-ascent routing minimises cumulative positive elevation changes sampled along the chosen direction of the route, with distance as a tie-breaker. It can select a much longer route. Ascent and descent are estimates at the DEM processing resolution. Time costs for partial edges selected on the map are prorated; ascent and descent use the interpolated elevation samples of the traversed portion. The elevation chart shows sampled contemporary terrain along the actual selected route. Site markers show the nearest position along the route, not elevations of the sites themselves.</p>
       <h3>Sites along the journey</h3><p>Sites are selected by distance to the chosen route in WGS84 / UTM zone 36N (EPSG:32636). The nearest point on the route determines sequence and cumulative distance along the journey. Corridor selection includes sites near a modelled journey, not necessarily places the traveller visited. Dating filters use the original descriptive text, not exact occupation intervals. Exports retain original metadata and include the corridor radius, chainage and offset.</p>
       <h3>Multi-stop itineraries and accessibility</h3><p>Ordered intermediate stops constrain the route, with each leg optimised independently. Archaeological-site endpoints are snapped to the closest reconstructed edge if within 2 km; snap distances are displayed and off-network travel is excluded. The profile follows the entire traversed route, including repeated links. Corridor inventory entries are unique sites and use their nearest route position; ties use the earliest chainage. Shared URLs encode the ordered endpoints, objectives, travel settings, filters, and exact dataset/DEM hashes. Links with incompatible versions are not silently recalculated.</p><p>Source coverage is measured in WGS84 / UTM zone 36N from source-segment overlap within 3 m perpendicular distance, with an alignment threshold of 20° and clipping to source-segment extents. Overlapping records are unioned as code combinations along each traversed fraction; unmatched length remains explicit. This is a geometric association, not a confidence assessment. Per-code lengths are non-exclusive.</p><p>Accessibility uses time-weighted Dijkstra from the chosen origin, clipping both ends of each road edge to the remaining moving-time budget and deriving four bands of equal time width. It reports unique reachable road length and reachable toparchy nodes, not a continuous off-road isochrone. No rest, overnight stops, river crossings off-network, or archaeological certainty are implied.</p><p>The model cannot establish the date of travel or historical authenticity of a particular itinerary. Click a road or source section to inspect its recorded geometry, source and length; overlapping sections can be selected individually. Site symbols and close-zoom labels follow the active inventory filters. Map images and elevation-profile PNG/CSV exports preserve the current route and visible map content. Profile samples are estimated contemporary terrain elevations along the modelled route.</p>
-      <h3>Map and data access</h3><p>The terrain map combines hypsometric colours derived directly from the supplied SRTM DEM and a separately adjustable, semi-transparent supplied SRTM hillshade. The raster coverage fades into neutral land at its outer edges; beyond that coverage, no terrain is inferred. The offline geographic reference is a modern, generalised coast outline derived from Natural Earth 1:10m v4.1.0 via QGIS. Inland water boundaries and ancient shorelines are not reconstructed. No modern roads, political borders or internet basemap are used. Leaflet and the atlas data are bundled locally.</p>
+      <h3>Archaeological analysis</h3><p>Density counts distinct matching records per 10 km of travelled road, including repeat mileage. Theme and chronology summaries can overlap. Explicit tags give site-level evidence only. Water intervals use the nearest projected position per continuous pass through the buffer around each water record. Re-entering the buffer counts another encounter. Accessibility measures minimum travel time to the nearest projected road point within the chosen offset using UTM 36N and the same slope model. Off-road time is excluded.</p><h3>Map and data access</h3><p>The terrain map combines hypsometric colours derived directly from the supplied SRTM DEM and a separately adjustable, semi-transparent supplied SRTM hillshade. The raster coverage fades into neutral land at its outer edges; beyond that coverage, no terrain is inferred. The offline geographic reference is a modern, generalised coast outline derived from Natural Earth 1:10m v4.1.0 via QGIS. Modern inland water is shown for orientation. No modern roads, political borders or internet basemap are used. Leaflet and the atlas data are bundled locally.</p>
       <p>This prototype is for review of the supplied research data. Public release and data licensing will be agreed with the rights holders before publication.</p>
     </div>
   </dialog>
@@ -276,6 +295,7 @@
   <script src="assets/identify.js"></script>
   <script src="assets/atlas-export.js"></script>
   <script src="assets/research.js"></script>
-  <script src="assets/app.js"></script>
+  <script src="data/context.js"></script>
+  <script src="assets/analysis.js"></script><script src="data/snaps.js"></script><script src="assets/app.js"></script>
 </body>
 </html>

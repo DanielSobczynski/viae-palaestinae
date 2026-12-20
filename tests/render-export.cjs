@@ -5,8 +5,9 @@ const assert=require("node:assert/strict"),fs=require("node:fs"),vm=require("nod
 const identify=require("../assets/identify"),routing=require("../assets/routing"),elev=require("../assets/elevation-profile"),exp=require("../assets/atlas-export"),sites=require("../assets/route-sites");
 global.document={createElement(tag){assert.equal(tag,"canvas");return createCanvas(1,1);}};
 const context={window:{}};
-for(const name of ["atlas-data","terrain-data"])vm.runInNewContext(fs.readFileSync(path.join(__dirname,"../data/"+name+".js"),"utf8"),context);
+for(const name of ["atlas-data","terrain-data","context"])vm.runInNewContext(fs.readFileSync(path.join(__dirname,"../data/"+name+".js"),"utf8"),context);
 const D=context.window.ATLAS_DATA,T=context.window.ATLAS_TERRAIN,engine=routing.createEngine(D.graph,T);
+D.settlements.features=context.window.ATLAS_CONTEXT.sites.map(p=>({type:"Feature",properties:p,geometry:{type:"Point",coordinates:p.xy}}));
 const R=require("../assets/research"),top=new Map(D.toparchies.features.map(f=>[f.properties.name,{name:f.properties.name,node:f.properties.node,coord:D.graph.nodes[f.properties.node]}]));
 const route=R.solveJourney(engine,[top.get("Jerusalem"),top.get("Herodium"),top.get("Jericho")],"distance"),prof=elev.build(route,T),matches=sites.createIndex(D.settlements.features).find(route,500);
 const meta={departure:"Jerusalem",destination:"Jericho",objective:"Shortest distance",distanceM:route.distanceM,ascent:route.ascentM,descent:route.descentM,demSource:T.meta.source,resolution:T.meta.resolution_m,demHash:T.meta.sha256,datasetHash:D.meta.sha256,stops:route.stops};

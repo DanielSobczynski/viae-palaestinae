@@ -1,6 +1,6 @@
 {
-  "atlas_version": "0.7.0",
-  "dataset_version": "TRAMP atlas snapshot 1",
+  "atlas_version": "0.9.0",
+  "dataset_version": "Atlas snapshot 2",
   "dataset_version_note": "Atlas-assigned snapshot identifier; not an official TRAMP release.",
   "dataset_sha256": "f2680fc77de774513985ed96c4143f4d69f715f855259695d5b03e6c5cb8564e",
   "dem_sha256": "b970b605add375af5bd62804d1b7bca6630ebe1d6028c3a5bbc9890b8975b90c",
@@ -22,9 +22,17 @@
     "matched_length_m": 3417585.5955446316
   },
   "derived_assets": {
-    "data/atlas-data.js": "f5377246501ad3c1bcf34b95a99248e9e0db89fff5db11bdcd95425cb064b952",
+    "data/atlas-data.js": "b03fd9cb727f632874df534830e4dfde2a06c910b554d36bd113c8812779f158",
     "data/terrain-data.js": "72ff30e56d7e4d797f231257473cb49c6d4572fc987ab7e165b83242939f4b47",
-    "data/evidence-data.js": "d97f42dc0823f2253d80b91560dbd7df503256f018f54d3e7c7b270c2435133a"
+    "data/evidence-data.js": "d97f42dc0823f2253d80b91560dbd7df503256f018f54d3e7c7b270c2435133a",
+    "data/context.js": "2735f557c16b9c9f7e128131f67ea8761a31d6abe28e040eab61570097c1b171",
+    "data/snaps.js": "11a6ba9d4c95988007c43f7b7253eab5751a4ff8cb36b2a36922c7e0ef00eeac"
   },
-  "status": "Pre-publication research prototype; formal citation, data licensing and release scope pending confirmation"
+  "status": "Pre-publication research prototype; formal citation, data licensing and release scope pending confirmation",
+  "context_sources": [
+    "DAAHL \u00b7 Daniel Sobczy\u0144ski thematic selection",
+    "Vermessungsabteilung, Palestine, 1918, 1:50,000 \u00b7 Daniel Sobczy\u0144ski",
+    "HydroRIVERS v1.0 EU \u00b7 Lehner & Grill (2013)",
+    "Natural Earth 1:10m Lakes"
+  ]
 }
