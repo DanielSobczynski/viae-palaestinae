@@ -57,7 +57,7 @@
    for(const l of layers){if(l instanceof L.ImageOverlay){const img=l.getElement();if(img&&!img.complete)await img.decode();if(!img?.naturalWidth)throw Error("Terrain image is not ready");}}
    const size=map.getSize(),mw=size.x,mh=size.y;if(mw<100||mh<100)throw Error("Map view too small to export");
    const w=mw+32,headerTitle=meta.title||"Reconstructed road network";
-   const measure=document.createElement("canvas").getContext("2d");measure.font="19px Georgia, serif";const titleLines=wrap(measure,headerTitle,w-32);measure.font="11px "+font;const subtitleLines=wrap(measure,meta.subtitle||"Ancient road atlas & journey planner",w-32);
+   const measure=document.createElement("canvas").getContext("2d");measure.font="19px Georgia, serif";const titleLines=wrap(measure,headerTitle,w-32);measure.font="11px "+font;const subtitleLines=wrap(measure,meta.subtitle||"Pre-Roman Road Atlas of the Kingdom of Herod the Great",w-32);
    const header=44+titleLines.length*23+subtitleLines.length*14,rows=legendRows(measure,meta.legend,w-32),credits=wrap(measure,"TRAMP research dataset · NCN 2020/38/E/HS3/00031 · SRTM (supplied) · Natural Earth / QGIS · modern terrain",w-32),footer=22+rows.length*19+credits.length*14;
    const total=header+mh+footer,ratio=Math.min(2,8192/Math.max(w,total)),{c,ctx}=canvas(w,total,ratio);
    text(ctx,"Viae Palaestinae",16,24,{size:15,weight:650,serif:true});titleLines.forEach((s,i)=>text(ctx,s,16,48+i*23,{size:19,serif:true}));subtitleLines.forEach((s,i)=>text(ctx,s,16,48+titleLines.length*23+i*14,{size:11,color:"#686b5e"}));

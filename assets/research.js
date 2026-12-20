@@ -1,7 +1,7 @@
 /* Multi-leg routing, versioned permalink state and evidence accounting. */
 (function(root,factory){if(typeof module==="object"&&module.exports)module.exports=factory();else root.AtlasResearch=factory();})(typeof globalThis!=="undefined"?globalThis:this,function(){
  "use strict";
- const VERSION="0.10.0",DATA_VERSION="Atlas snapshot 2",MAX_STOPS=12;
+ const VERSION="1.0.0",DATA_VERSION="Atlas snapshot 2",MAX_STOPS=12;
  const CODES=["LCP","RIR","OR","FIELDWORK"];
  const sameEndpoint=(a,b)=>Number.isInteger(a.node)&&a.node===b.node||Number.isInteger(a.edge)&&a.edge===b.edge&&Math.abs(a.t-b.t)<1e-10;
  function solveJourney(engine,endpoints,metric){
@@ -59,7 +59,7 @@
  }
  function decode(hash,dataHash,demHash){
    const p=new URLSearchParams(String(hash).replace(/^#/,""));if(!p.has("stops"))return null;
-   if(p.get("v")!==VERSION||p.get("data")!==dataHash||p.get("dem")!==(demHash||"none"))throw Error("This link uses a different atlas or terrain version; results cannot be reproduced safely.");
+   if(![VERSION,"0.11.0","0.10.0"].includes(p.get("v"))||p.get("data")!==dataHash||p.get("dem")!==(demHash||"none"))throw Error("This link uses a different atlas or terrain version; results cannot be reproduced safely.");
    const kind=p.get("kind"),refs=p.get("stops").split(","),mode=p.get("mode");
    if(!["journey","access"].includes(kind)||!["walking","ox","pack","horse"].includes(mode)||refs.some(x=>! /^(?:[ts]:\d+|e:\d+:(?:\d+(?:\.\d+)?|\d+(?:\.\d+)?e[-+]?\d+))$/i.test(x)))throw Error("Invalid shared journey parameters");
    if(kind==="access"){

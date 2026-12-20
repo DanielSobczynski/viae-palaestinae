@@ -24,6 +24,6 @@ html=re.sub(r'<link rel="stylesheet" href="([^"]+)">',style,html)
 html=re.sub(r'<script src="([^"]+)"></script>',script,html)
 notice=(root/"assets/vendor/leaflet/LICENSE.txt").read_text().replace("--","—")
 html=html.replace("</head>","<!-- Leaflet license:\n"+notice+"\n-->\n</head>",1)
-out=Path(sys.argv[1]) if len(sys.argv)>1 else root.parent/"ViaePalaestinae_v0.10_preview.html"
+out=Path(sys.argv[1]) if len(sys.argv)>1 else root.parent/"ViaePalaestinae_v1.0_preview.html"
 out.write_text(html,encoding="utf-8")
 print(out,out.stat().st_size,"bytes")

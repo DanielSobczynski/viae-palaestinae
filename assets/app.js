@@ -197,7 +197,7 @@
     const toolRect=document.querySelector(".map-tools").getBoundingClientRect(),topRect=document.querySelector(".map-top-left").getBoundingClientRect();
     const blocked=[toolRect,topRect].map(r=>[r.left-mapRect.left,r.top-mapRect.top,r.right-mapRect.left,r.bottom-mapRect.top]);
     const intersects=(a,b)=>!(a[2]<b[0]||a[0]>b[2]||a[3]<b[1]||a[1]>b[3]);
-    const selected=(activeTab==="access"?[accessOrigin?.name]:[currentEndpoints.start?.name,currentEndpoints.end?.name,...waypoints.map(e=>e?.name)]).filter(Boolean);
+    const selected=(activeTab==="access"?[accessOrigin?.name]:activeTab==="explore"?[]:[currentEndpoints.start?.name,currentEndpoints.end?.name,...waypoints.map(e=>e?.name)]).filter(Boolean);
     const candidates=[];
     if(map.hasLayer(topoGroup))for(const f of D.toparchies.features){const name=nameOf(f);if(zoom>=9||defaultLabels.includes(name)||selected.includes(name))candidates.push({f,kind:"toparchy",priority:selected.includes(name)?0:defaultLabels.includes(name)?1:2});}
     if(zoom>=10){
@@ -282,15 +282,44 @@
       else L.circleMarker(p,{pane:"ends",radius:2.5,color:"#fffaf0",weight:0,fillColor:"#fffaf0",fillOpacity:1,interactive:false}).addTo(endsGroup);
     }
   }
-  function removeResult(){clearSelection();map.closePopup();journeyIndex=null;routeGroup.clearLayers();altGroup.clearLayers();routeSiteGroup.clearLayers();route=null;resultEndpoints=null;candidateRoutes={};routeSiteMatches=[];crossMatches=[];evidenceResult=null;$("share-journey-panel").hidden=true;$("result").hidden=true;$("result-placeholder").hidden=activeTab==="access";clearProfile();$("profile-empty").textContent="Calculate a journey to explore the terrain along your route.";}
+  function removeResult(){clearSelection();map.closePopup();journeyIndex=null;routeGroup.clearLayers();altGroup.clearLayers();routeSiteGroup.clearLayers();route=null;resultEndpoints=null;candidateRoutes={};routeSiteMatches=[];crossMatches=[];evidenceResult=null;$("share-journey-panel").hidden=true;$("result").hidden=true;$("result-placeholder").hidden=activeTab==="access";clearProfile();$("profile-empty").textContent="Calculate a journey to explore the terrain along your route.";displayResults();}
+  const resultsScroll=document.querySelector(".results-scroll"),outState={journey:"summary",access:"area"};
+  function displayResults(reset=false){
+    const journey=activeTab==="journey",access=activeTab==="access",explore=activeTab==="explore";
+    $("results-heading").textContent=explore?"Matching places":access?"Accessibility results":"Journey results";
+    $("explore-results").hidden=$("search-count").hidden=!explore;
+    $("nav-journey").hidden=$("result").hidden=!journey||!route;
+    $("nav-access").hidden=$("access-result").hidden=!access||!accessResult;
+    $("result-placeholder").hidden=!journey||!!route;$("access-placeholder").hidden=!access||!!accessResult;
+    $("route-sites-panel").hidden=!["analysis","sites"].includes(outState.journey);
+    for(const mode of ["journey","access"])for(const button of $("nav-"+mode).children){
+      const on=button.id==="out-"+outState[mode];
+      button.setAttribute("aria-selected",String(on));button.tabIndex=on?0:-1;
+      $(button.getAttribute("aria-controls")).hidden=!on;
+    }
+    if(reset)resultsScroll.scrollTop=0;
+  }
+  for(const mode of ["journey","access"]){
+    const tabs=Array.from($("nav-"+mode).children);
+    tabs.forEach((b,i)=>{
+      b.onclick=()=>{outState[mode]=b.id.slice(4);displayResults(true)};
+      b.onkeydown=e=>{const n=tabs.length,k={ArrowLeft:(i+n-1)%n,ArrowRight:(i+1)%n,Home:0,End:n-1}[e.key];if(k!==undefined){e.preventDefault();tabs[k].click();tabs[k].focus()}};
+    });
+  }
+  const mapViews={};
   function switchTab(type){
-    stopPick();activeTab=type;const access=type==="access";
+    const changed=type!==activeTab;
+    if(changed)mapViews[activeTab]={center:map.getCenter(),zoom:map.getZoom()};
+    stopPick();activeTab=type;const access=type==="access",journey=type==="journey";
     for(const tab of ["journey","explore","access"]){$(tab+"-tab").classList.toggle("active",tab===type);$(tab+"-tab").setAttribute("aria-selected",String(tab===type));$(tab+"-panel").hidden=tab!==type;}
-    for(const layer of [routeGroup,endsGroup,routeSiteGroup,altGroup])toggleLayer(layer,!access);
+    profileMarker.remove();clearSelection();map.closePopup();
+    for(const layer of [routeGroup,endsGroup,routeSiteGroup,altGroup])toggleLayer(layer,journey);
     for(const layer of [accessGroup,accessOriginGroup,accessMarkers])toggleLayer(layer,access);
-    if(access){profileMarker.remove();clearSelection();map.closePopup();}
-    $("results-heading").textContent=access?"Accessibility results":"Journey results";$("result").hidden=access||!route;$("result-placeholder").hidden=access||!!route;$("access-result").hidden=!access||!accessResult;$("access-placeholder").hidden=!access||!!accessResult;document.querySelector(".profile-panel").hidden=access;
-    requestAnimationFrame(()=>{map.invalidateSize();refreshLabels();if(!access)profileChart.draw();});
+    document.querySelector(".profile-panel").hidden=!journey;
+    displayResults(true);
+    map.invalidateSize({pan:false});
+    if(changed&&mapViews[type])map.setView(mapViews[type].center,mapViews[type].zoom,{animate:false});
+    requestAnimationFrame(()=>{map.invalidateSize();refreshLabels();if(journey)profileChart.draw();});
     if(type==="explore")renderSearch(false);
   }
   for(const tab of ["journey","explore","access"])$(tab+"-tab").addEventListener("click",()=>switchTab(tab));
@@ -371,7 +400,7 @@
     map.fitBounds(bounds,{paddingTopLeft:[38,45],paddingBottomRight:[40,45],maxZoom:13,animate:false});
   }
   function calculate(fit=true){
-    stopPick();removeResult();const a=currentEndpoints.start,b=currentEndpoints.end;if(!a||!b||waypoints.some(x=>!x)){$("route-status").textContent="Choose all journey stops.";return;}
+    if(fit||!route)outState.journey="summary";stopPick();removeResult();const a=currentEndpoints.start,b=currentEndpoints.end;if(!a||!b||waypoints.some(x=>!x)){$("route-status").textContent="Choose all journey stops.";return;}
     try{
       for(const objective of availableObjectives)candidateRoutes[objective]=R.solveJourney(engine,[a,...waypoints,b],objective);
       route=candidateRoutes[$("optimisation").value]||candidateRoutes.distance;
@@ -393,7 +422,7 @@
     const topoByNode=new Map(D.toparchies.features.map(f=>[f.properties.node,nameOf(f)]));
     const passed=route.path.map(i=>topoByNode.get(i)).filter(n=>n&&n!==a.name&&n!==b.name);
     $("route-stops-wrap").hidden=!passed.length;$("route-stops").textContent=[...new Set(passed)].join(" · ");
-    $("result").hidden=false;$("result-placeholder").hidden=true;updateRouteSites();updateProfile();renderEvidence();renderAlternatives();if(fit)fitRoute();updateEndpoints();
+    $("result").hidden=false;$("result-placeholder").hidden=true;updateRouteSites();updateProfile();renderEvidence();renderAlternatives();displayResults(true);if(fit)fitRoute();updateEndpoints();
   }
   function formatHours(h){
     const minutes=Math.round(h*60);if(minutes===0&&h>0)return "< 1 min";
@@ -505,7 +534,7 @@
     const all=routeSiteIndex.find(route,radius),dated=all.filter(m=>A.dated(m.feature.properties,$("route-site-dating").value));
     routeSiteMatches=dated.filter(m=>inTheme(m.feature,$("route-theme").value));showAnalysis(all,dated,radius);crossMatches=crossIndex.find(route,radius);renderCrossings();
     $("route-site-count").textContent=routeSiteMatches.length.toLocaleString("en");
-    $("jump-sites").textContent=routeSiteMatches.length+" site"+(routeSiteMatches.length===1?"":"s")+" within "+(radius<1000?radius+" m":radius/1000+" km")+" ↓";
+    $("jump-sites").textContent=routeSiteMatches.length+" site"+(routeSiteMatches.length===1?"":"s")+" within "+(radius<1000?radius+" m":radius/1000+" km")+" →";
     $("route-site-model-note").textContent="Within "+(radius<1000?radius+" m":radius/1000+" km")+" of the route; proximity does not imply a historical visit. All dating is taken from source descriptions.";
     $("export-sites-csv").disabled=!routeSiteMatches.length;$("export-sites-geojson").disabled=!routeSiteMatches.length;
     renderRouteSiteList();refreshRouteSiteHighlights();profileChart.setSites(profileMatches());refreshLabels();updateShareIfOpen("journey");
@@ -582,14 +611,14 @@
   $("export-map").addEventListener("click",async()=>{
     const button=$("export-map"),status=$("map-export-status");button.disabled=true;status.hidden=false;status.textContent="Preparing map…";
     try{
-      const hasRoute=route&&activeTab!=="access",hasAccess=accessResult&&activeTab==="access";
+      const hasRoute=route&&activeTab==="journey",hasAccess=accessResult&&activeTab==="access";
       const meta={title:hasAccess?"Accessibility from "+accessOrigin.name:hasRoute?resultEndpoints.start.name+" → "+resultEndpoints.end.name+(waypoints.length?" · via "+waypoints.map(e=>e.name).join(" → "):""):"Reconstructed road network",subtitle:hasAccess?formatHours(accessResult.hours)+" · "+AtlasRouting.MODES[accessResult.mode].label+" · "+(accessResult.reachedLengthM/1000).toFixed(2)+" km reachable · v"+R.VERSION:hasRoute?AtlasRouting.OBJECTIVES[route.metric]+" · "+$("route-distance").textContent+" km · "+$("route-time").textContent+" · "+AtlasRouting.MODES[$("travel-mode").value].label+" · v"+R.VERSION+" · Current map extent":"v"+R.VERSION+" · Current map extent",legend:mapExportLegend(),background:getComputedStyle($("map")).backgroundColor};
       const basename=hasRoute?routeBasename():hasAccess?"ViaePalaestinae-accessibility":"ViaePalaestinae",image=await AtlasExport.mapPng(map,L,meta),blob=await AtlasExport.pngBlob(image);
       downloadFile(blob,"image/png",basename+"-map.png");status.textContent="Map exported";
     }catch(err){console.error(err);status.textContent="Map export failed. Try again.";}
     finally{button.disabled=false;setTimeout(()=>{status.hidden=true;},3000);}
   });
-  $("jump-sites").addEventListener("click",()=>$("route-sites-panel").scrollIntoView({behavior:"smooth",block:"start"}));
+  $("jump-sites").addEventListener("click",()=>{$("out-sites").click();$("out-sites").focus({preventScroll:true});if(matchMedia("(max-width:1100px)").matches)$("nav-journey").scrollIntoView({block:"start"})});
   $("site-radius").addEventListener("change",updateRouteSites);
   $("route-site-dating").addEventListener("change",updateRouteSites);
   $("highlight-route-sites").addEventListener("change",()=>{refreshRouteSiteHighlights();refreshLabels();updateShareIfOpen("journey");});
@@ -615,14 +644,15 @@
   let limit=60,lastSiteFilter=null;
   const norm=s=>String(s||"").toLocaleLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
   function renderSearch(reset=true){
-    if(reset)limit=60;
+    if(reset){limit=60;resultsScroll.scrollTop=0;}
     const q=norm($("place-search").value),kind=$("place-kind").value,typ=$("type-filter").value,d=$("dating-filter").value;
     const siteMatch=f=>norm(nameOf(f)).includes(q)&&(f.properties.cross?(kind==="all"||kind==="cross")&&!typ&&!d:kind!=="cross"&&(!typ||f.properties.tags.includes(typ))&&(!d||(d==="focus"?f.properties.focus:d==="unknown"?!f.properties.dating:norm(f.properties.dating).includes(d))));
     const topoMatch=f=>norm(nameOf(f)).includes(q);
     const topo=kind!=="settlements"&&kind!=="cross"&&!typ&&!d?D.toparchies.features.filter(topoMatch).map(f=>({f,kind:"toparchies"})):[];
     const sites=kind!=="toparchies"?D.settlements.features.filter(siteMatch).map(f=>({f,kind:"settlements"})):[];
     const matching=topo.concat(sites).sort((a,b)=>(a.kind===b.kind?nameOf(a.f).localeCompare(nameOf(b.f)):a.kind==="toparchies"?-1:1));
-    $("search-count").textContent=matching.length.toLocaleString("en")+" matching places";
+    $("search-count").textContent=matching.length.toLocaleString("en")+(matching.length===1?" matching place":" matching places");
+    $("go-matches").textContent="View results ("+matching.length.toLocaleString("en")+") ↓";
     const list=$("search-results");list.replaceChildren();
     for(const {f,kind} of matching.slice(0,limit)){
       const b=el("button","search-item"),sym=el("span","search-icon"+(kind==="settlements"?" site":"")),body=el("span","");
@@ -630,7 +660,7 @@
       b.addEventListener("click",()=>{
         stopPick();const location=point(f);
         if(!L.latLngBounds(map.options.maxBounds).contains(location)){map.setMaxBounds([[Math.min(28.1,location.lat-.4),Math.min(32.1,location.lng-.4)],[Math.max(35.7,location.lat+.4),Math.max(39.5,location.lng+.4)]]);}
-        if(f.properties.cross){$("cross-layer").checked=true;toggleLayer(crossGroup,true);}else if(kind!=="toparchies"){categoryChecks[C.labels.indexOf(f.properties.tags[0])].checked=true;if(!f.properties.focus)$("focus-only").checked=false;syncSites();}const id=kind==="toparchies"?"layer-toparchies":"layer-sites";$(id).checked=true;toggleLayer(kind==="toparchies"?topoGroup:sitesGroup,true);
+        if(f.properties.cross){$("cross-layer").checked=true;toggleLayer(crossGroup,true);}else if(kind!=="toparchies"){categoryChecks[C.labels.indexOf(f.properties.tags[0])].checked=true;if(!f.properties.focus)$("focus-only").checked=false;syncSites();}if(!f.properties.cross){const id=kind==="toparchies"?"layer-toparchies":"layer-sites";$(id).checked=true;toggleLayer(kind==="toparchies"?topoGroup:sitesGroup,true);}
         map.setView(location,Math.max(map.getZoom(),12),{animate:false});kind==="toparchies"?showTopo(f):showSite(f);refreshLabels();
         if(matchMedia("(max-width:680px)").matches)$("map").scrollIntoView({behavior:"smooth",block:"start"});
       });const item=el("div","");item.setAttribute("role","listitem");item.append(b);list.append(item);
@@ -640,6 +670,7 @@
     const filterKey=JSON.stringify([q,kind,typ,d]);
     if(filterKey!==lastSiteFilter){lastSiteFilter=filterKey;refreshLabels();}
   }
+  $("go-matches").onclick=()=>document.querySelector(".results-sidebar").scrollIntoView({block:"start"});
   $("place-search").addEventListener("input",()=>renderSearch());
   for(const id of ["place-kind","type-filter","dating-filter"])$(id).addEventListener("change",()=>renderSearch());
   $("reset-search").addEventListener("click",()=>{$("place-search").value="";$("place-kind").value="all";$("type-filter").value="";$("dating-filter").value="";renderSearch();});
@@ -686,7 +717,7 @@
     accessOriginGroup.clearLayers();if(!accessOrigin)return;L.circleMarker([accessOrigin.coord[1],accessOrigin.coord[0]],{pane:"ends",radius:10,color:"#fffaf0",weight:3,fillColor:"#384e43",fillOpacity:1,interactive:false}).addTo(accessOriginGroup);
   }
   function clearAccess(){
-    accessMarkers.clearLayers();reached=[];accessGroup.clearLayers();accessResult=null;accessTopos=[];$("access-result").hidden=true;$("access-placeholder").hidden=activeTab!=="access";$("share-access-panel").hidden=true;$("access-status").textContent="";
+    accessMarkers.clearLayers();reached=[];accessGroup.clearLayers();accessResult=null;accessTopos=[];$("access-result").hidden=true;$("access-placeholder").hidden=activeTab!=="access";$("share-access-panel").hidden=true;$("access-status").textContent="";displayResults();
   }
   function bandLabel(i,hours){return (i===0?"0 h":formatHours(i*hours/4))+" – "+formatHours((i+1)*hours/4);}
   function fitAccess(){const bounds=L.latLngBounds([]);for(const l of accessGroup.getLayers())bounds.extend(l.getBounds());if(bounds.isValid())map.fitBounds(bounds,{padding:[35,40],maxZoom:13,animate:false});}
@@ -702,7 +733,7 @@
     const legend=$("access-legend");legend.replaceChildren();accessColors.forEach((color,i)=>legendRow(legend,color,bandLabel(i,hours),(r.bandLengthsM[i]/1000).toFixed(2)+" km"));
     const list=$("access-topos");list.replaceChildren();for(const {f,h} of accessTopos){const b=el("button","route-site-item");b.type="button";b.append(el("strong","",nameOf(f)),el("span","access-time",formatHours(h)));b.onclick=()=>{map.setView(point(f),Math.max(map.getZoom(),12),{animate:false});showTopo(f);};list.append(b);}
     if(!accessTopos.length)list.append(el("p","result-detail","No toparchy centres reached within the budget."));
-    updateReached();$("access-result").hidden=false;$("access-placeholder").hidden=true;if(fit)requestAnimationFrame(()=>{map.invalidateSize();fitAccess();});updateAccessOrigin();
+    outState.access="area";updateReached();displayResults(true);$("access-result").hidden=false;$("access-placeholder").hidden=true;if(fit)requestAnimationFrame(()=>{map.invalidateSize();fitAccess();});updateAccessOrigin();
   }
   $("calculate-access").onclick=()=>calculateAccess();$("clear-access").onclick=clearAccess;$("fit-access").onclick=fitAccess;
   for(const id of ["access-mode","access-hours"])$(id).onchange=clearAccess;
@@ -737,14 +768,14 @@
     return true;
   }
   $("dataset-fingerprint").textContent=D.meta.sha256;$("dem-fingerprint").textContent=T?.meta?.sha256||"Unavailable";
-  $("citation-text").value="Sobczyński, D. (2026). Viae Palaestinae: ancient road atlas & journey planner (v"+R.VERSION+"; "+dataVersion+"). Research prototype based on the TRAMP project, NCN grant 2020/38/E/HS3/00031 (https://projekty.ncn.gov.pl/en/?projekt_id=491106). Confirm author and dataset credits before publication."+(location.protocol==="http:"||location.protocol==="https:"?" "+location.origin+location.pathname:"");
+  $("citation-text").value="Sobczyński, D. (2026). Viae Palaestinae: Pre-Roman Road Atlas of the Kingdom of Herod the Great (v"+R.VERSION+"; "+dataVersion+"). Research prototype based on the TRAMP project, NCN grant 2020/38/E/HS3/00031 (https://projekty.ncn.gov.pl/en/?projekt_id=491106). Confirm author and dataset credits before publication."+(location.protocol==="http:"||location.protocol==="https:"?" "+location.origin+location.pathname:"");
   $("copy-citation").onclick=()=>copyValue($("citation-text"),$("citation-status"));
 
   overview();syncSites();waterLabels();
   chooseEndpoint("start",endpointForTopo(topByName.get("Jerusalem")),false);
   chooseEndpoint("end",endpointForTopo(topByName.get("Jericho")),false);
   chooseEndpoint("access",endpointForTopo(topByName.get("Jerusalem")),false);
-  renderWaypoints();if(!restoreShared())calculate(false);
+  renderWaypoints();if(!restoreShared())calculate(false);displayResults();
   window.addEventListener("hashchange",restoreShared);
   updateSiteSymbols();refreshLabels();
   window.addEventListener("resize",()=>{map.invalidateSize();refreshLabels();profileChart.draw();});

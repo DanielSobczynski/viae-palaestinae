@@ -1,10 +1,10 @@
 cff-version: 1.2.0
 message: "Provisional citation for this atlas prototype. Confirm authorship and cite the source TRAMP dataset separately after agreement with its rights holders."
-title: "Viae Palaestinae: ancient road atlas & journey planner"
+title: "Viae Palaestinae: Pre-Roman Road Atlas of the Kingdom of Herod the Great"
 type: software
 authors:
   - family-names: Sobczyński
     given-names: Daniel
-version: 0.10.0
+version: 1.0.0
 abstract: "Static research prototype for exploring the reconstructed pre-Roman roads of Palestine, based on the TRAMP project (NCN grant 2020/38/E/HS3/00031). Dataset snapshot identifier: Atlas snapshot 2 (atlas-assigned, not an official dataset release)."
 date-released: 2026-12-20

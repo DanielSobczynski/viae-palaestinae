@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Explore a reconstructed pre-Roman road network and model journeys across ancient Palestine.">
   <meta name="theme-color" content="#f6f2e9">
-  <title>Viae Palaestinae — Ancient road atlas</title>
+  <title>Viae Palaestinae v.1.0 — Pre-Roman Road Atlas of the Kingdom of Herod the Great</title>
   <link rel="stylesheet" href="assets/vendor/leaflet/leaflet.css">
   <link rel="stylesheet" href="assets/styles.css">
 </head>
@@ -13,10 +13,10 @@
   <header class="masthead">
     <a class="brand" href="#" id="brand" aria-label="Viae Palaestinae, full network">
       <span class="brand-mark" aria-hidden="true"><span>V<span class="brand-dot">.</span>P</span></span>
-      <span><span class="brand-title">Viae Palaestinae</span><span class="brand-sub">Ancient road atlas &amp; journey planner</span></span>
+      <span><span class="brand-title">Viae Palaestinae</span><span class="brand-sub">Journey Planner in the Time of Jesus</span></span>
     </a>
     <div class="header-right">
-      <span class="research-label">Research prototype · v0.10</span>
+      <span class="research-label">Pre-Roman Road Atlas of the Kingdom of Herod the Great</span>
       <button id="about-button" class="outline-button">About the atlas</button>
     </div>
   </header>
@@ -26,7 +26,7 @@
       <div class="sidebar-head">
         <nav class="tabs" aria-label="Atlas tools">
           <button class="tab active" id="journey-tab" data-panel="journey" aria-selected="true">Journey planner</button>
-          <button class="tab" id="explore-tab" data-panel="explore" aria-selected="false">Explore sites & crossings</button>
+          <button class="tab" id="explore-tab" data-panel="explore" aria-selected="false">Sites</button>
           <button class="tab" id="access-tab" data-panel="access" aria-selected="false">Accessibility</button>
         </nav>
       </div>
@@ -66,7 +66,7 @@
         </section>
 
         <section id="explore-panel" class="tool-panel" hidden>
-          <div class="section-intro"><h1>Explore sites & crossings</h1><p>Search the archaeological inventory and centres of toparchies. Later and undated records remain available for comparison.</p></div>
+          <div class="section-intro"><h1>Explore sites &amp; crossings</h1><p>Search archaeological sites, historical crossings and toparchy centres across the full inventory.</p></div>
           <div class="search-fields">
             <label for="place-search">Place name</label>
             <input id="place-search" type="search" placeholder="Search by name…" autocomplete="off">
@@ -77,10 +77,7 @@
             <label for="dating-filter">Dating (source description)</label>
             <select id="dating-filter"><option value="">All chronological descriptions</option><option value="focus">Hellenistic or Early Roman · explicit</option><option value="hellenistic">Contains Hellenistic</option><option value="roman">Contains Roman</option><option value="early roman">Contains Early Roman</option><option value="byzantine">Contains Byzantine</option><option value="unknown">Not specified</option></select>
           </div>
-          <div class="search-meta"><span id="search-count"></span><button id="reset-search" class="text-button">Reset filters</button></div>
-          <div id="search-results" class="search-results" role="list"></div>
-          <button id="more-results" class="outline-button full-width" hidden>Show more results</button>
-        </section>
+<button id="go-matches" class="primary-button">View results ↓</button><button id="reset-search" class="outline-button full-width" type="button">Reset filters</button>        </section>
         <section id="access-panel" class="tool-panel" hidden>
           <div class="section-intro"><h1>Explore accessibility</h1><p>Which parts of the reconstructed network could be reached within a moving-time budget?</p></div>
           <div class="endpoint-form">
@@ -114,7 +111,7 @@
           <label class="layer-option"><input id="layer-toparchies" type="checkbox" checked><span class="point-key toparchy-key"></span><span>Toparchies</span></label>
           <label class="layer-option"><input id="layer-sites" type="checkbox" checked><span class="point-key site-key"></span><span>Archaeological sites</span></label>
           <div class="layer-rule"></div>
-          <details id="categories"><summary>Site categories</summary><div id="category-list"></div><label class="layer-option"><input id="focus-only" type="checkbox" checked>Hellenistic / Early Roman only</label></details>
+          <section id="categories"><h3>Site categories</h3><div id="category-list"></div><label class="layer-option"><input id="focus-only" type="checkbox" checked>Hellenistic / Early Roman only</label></section>
           <label class="layer-option"><input id="cross-layer" type="checkbox" checked><span class="point-key" style="background:#19548a"></span>Jordan crossings</label>
           <label class="layer-option"><input id="water-layer" type="checkbox" checked><span class="line-key" style="border-color:#4986a2"></span>Rivers &amp; lakes</label>
           <label class="layer-option"><input id="wadi" type="checkbox">Minor drainage lines</label>
@@ -157,12 +154,14 @@
         </div>
       </section>
     </section>
-    <aside class="results-sidebar" aria-label="Journey results">
+    <aside class="results-sidebar" aria-labelledby="results-heading">
       <div class="results-header"><h2 id="results-heading">Journey results</h2></div>
-      <div class="results-scroll">
-        <div id="result-placeholder" class="result-placeholder"><p>Choose your departure and destination to calculate travel time, compare routes and explore archaeological sites.</p></div>
+<div role="tablist" id="nav-journey" class="out-tabs" aria-label="Journey results" hidden><button role="tab" id="out-summary" aria-controls="pane-summary">Overview</button><button role="tab" id="out-compare" aria-controls="pane-compare">Compare</button><button role="tab" id="out-sites" aria-controls="pane-sites">Sites</button><button role="tab" id="out-analysis" aria-controls="pane-analysis">Analysis</button></div><div role="tablist" id="nav-access" class="out-tabs" aria-label="Access results" hidden><button role="tab" id="out-area" aria-controls="pane-area">Overview</button><button role="tab" id="out-centres" aria-controls="pane-centres">Toparchies</button><button role="tab" id="out-nearby" aria-controls="pane-nearby">Sites</button></div><div aria-live="polite" id="search-count" class="search-meta" role="status" hidden></div>      <div class="results-scroll">
+<div id="explore-results" hidden>          <div id="search-results" class="search-results" role="list"></div>
+          <button id="more-results" class="outline-button full-width" hidden>Show more results</button>
+</div>        <div id="result-placeholder" class="result-placeholder"><p>Choose your departure and destination to calculate travel time, compare routes and explore archaeological sites.</p></div>
           <section id="result" class="result" hidden aria-live="polite">
-            <div class="result-heading"><span class="result-kicker" id="route-kicker">Shortest route</span><button class="text-button" id="fit-route">View route ↗</button></div>
+<div role="tabpanel" tabindex="0" id="pane-summary" aria-labelledby="out-summary">            <div class="result-heading"><span class="result-kicker" id="route-kicker">Shortest route</span><button class="text-button" id="fit-route">View route ↗</button></div>
             <h2 id="route-title"></h2>
             <div class="journey-summary">
               <div class="time-stat"><span class="stat-caption">Estimated travel time</span><strong id="route-time"></strong><span id="route-mode"></span></div>
@@ -174,15 +173,6 @@
               <div><span class="stat-caption">Total descent</span><strong id="route-descent"></strong></div>
             </div>
             <p id="time-model-note" class="result-detail"></p>
-            <details class="mode-comparison" id="route-comparison" open><summary>Compare route objectives</summary><label class="site-highlight-label"><input id="show-alternatives" type="checkbox"> Show alternatives on map</label><div id="alternative-legend" class="analysis-legend" hidden></div><div id="route-comparison-rows"></div><p class="result-detail" id="route-comparison-note"></p></details>
-            <details class="mode-comparison" id="legs-panel" hidden open><summary>Journey legs</summary><div id="legs-results"></div></details>
-            <details class="mode-comparison" id="evidence-panel" open><summary>Reconstruction evidence</summary><p id="evidence-coverage" class="result-detail"></p><div id="evidence-combinations"></div><details class="evidence-code-details"><summary>Coverage by source code</summary><div id="evidence-codes"></div><p class="result-detail">Individual source codes may overlap; their percentages need not sum to 100%.</p></details><p class="result-detail">Length by matched source-code combination, not a confidence score.</p><button id="export-evidence" type="button" class="outline-button">Download evidence CSV</button></details>
-            <details class="mode-comparison"><summary>Compare transport modes</summary><div id="mode-comparison-rows"></div></details>
-            <div id="route-stops-wrap" hidden>
-              <h3>Toparchies along the route</h3>
-              <div id="route-stops"></div>
-            </div>
-            <details class="mode-comparison" open id="cross-panel"><summary id="cross-title"></summary><div id="cross-results"></div><p class="result-detail">1918 map records within the site corridor. Time refers to the nearest point on the route. Proximity alone cannot establish a crossing.</p><div class="site-export-buttons"><button id="cross-csv" class="outline-button">Crossings CSV</button><button id="cross-geo" class="outline-button">GeoJSON</button></div></details>
             <button id="jump-sites" type="button" class="site-jump-button">Explore sites along the journey ↓</button>
             <div class="result-actions">
               <button id="export" class="outline-button">Download route GeoJSON</button>
@@ -190,6 +180,17 @@
               <button id="clear" class="text-button">Clear route</button>
             </div>
             <div id="share-journey-panel" class="share-panel" hidden><label for="journey-link">Reproducible journey URL</label><input id="journey-link" readonly><button id="copy-journey-link" type="button" class="outline-button">Copy link</button><p id="share-journey-status" class="result-detail" role="status"></p></div>
+            <details class="mode-comparison" id="legs-panel" hidden open><summary>Journey legs</summary><div id="legs-results"></div></details>
+            <div id="route-stops-wrap" hidden>
+              <h3>Toparchies along the route</h3>
+              <div id="route-stops"></div>
+            </div>
+            <details class="mode-comparison" open id="cross-panel"><summary id="cross-title"></summary><div id="cross-results"></div><p class="result-detail">1918 map records within the site corridor. Time refers to the nearest point on the route. Proximity alone cannot establish a crossing.</p><div class="site-export-buttons"><button id="cross-csv" class="outline-button">Crossings CSV</button><button id="cross-geo" class="outline-button">GeoJSON</button></div></details>
+</div>
+<div role="tabpanel" tabindex="0" id="pane-compare" aria-labelledby="out-compare">            <details class="mode-comparison" id="route-comparison" open><summary>Compare route objectives</summary><label class="site-highlight-label"><input id="show-alternatives" type="checkbox"> Show alternatives on map</label><div id="alternative-legend" class="analysis-legend" hidden></div><div id="route-comparison-rows"></div><p class="result-detail" id="route-comparison-note"></p></details>
+            <details open class="mode-comparison"><summary>Compare transport modes</summary><div id="mode-comparison-rows"></div></details>
+            <details class="mode-comparison" id="evidence-panel" open><summary>Reconstruction evidence</summary><p id="evidence-coverage" class="result-detail"></p><div id="evidence-combinations"></div><details class="evidence-code-details"><summary>Coverage by source code</summary><div id="evidence-codes"></div><p class="result-detail">Individual source codes may overlap; their percentages need not sum to 100%.</p></details><p class="result-detail">Length by matched source-code combination, not a confidence score.</p><button id="export-evidence" type="button" class="outline-button">Download evidence CSV</button></details>
+</div>
             <section class="route-sites-panel" id="route-sites-panel" aria-label="Archaeological sites near the route">
               <div class="site-section-heading"><h3>Sites along the journey</h3><span id="route-site-count" class="site-count"></span></div>
               <p class="result-detail">DAAHL records, independent of map visibility. The radius also applies to historical crossings.</p>
@@ -200,20 +201,22 @@
               <div class="analysis-block">
 <label for="route-theme">Site category</label><select id="route-theme"></select>
 <strong id="density"></strong>
-<details open><summary>Categories in the selected period</summary><div id="theme-counts"></div></details>
-<details><summary>Compare periods for this category</summary><div id="period-counts"></div><p>Counts use explicit period tags. A record may appear in several periods or categories.</p></details>
-<button class="outline-button" id="save-analysis">Download comparison CSV</button>
-<details open><summary>Water supply along the route</summary><strong id="water-info"></strong><p>All water records in the chosen period and corridor. Gaps follow the route and include its ends. Records do not establish drinking water availability.</p><div id="gap-list"></div><button id="save-gaps" class="outline-button">Water intervals CSV</button></details>
-</div><label class="site-highlight-label"><input id="highlight-route-sites" type="checkbox" checked> Highlight matching sites on map</label>
+</div><div role="tabpanel" tabindex="0" id="pane-sites" aria-labelledby="out-sites"><label class="site-highlight-label"><input id="highlight-route-sites" type="checkbox" checked> Highlight matching sites on map</label>
               <p class="result-detail" id="route-site-model-note"></p>
               <div class="site-export-buttons"><button id="export-sites-csv" class="outline-button">Download sites CSV</button><button id="export-sites-geojson" class="outline-button">GeoJSON</button></div>
               <div id="route-site-results" class="route-site-results"></div>
               <button id="more-route-sites" class="text-button full-width" hidden>Show more sites</button>
+</div>
+<div role="tabpanel" tabindex="0" id="pane-analysis" aria-labelledby="out-analysis"><div class="analysis-block"><details open><summary>Categories in the selected period</summary><div id="theme-counts"></div></details>
+<details><summary>Compare periods for this category</summary><div id="period-counts"></div><p>Counts use explicit period tags. A record may appear in several periods or categories.</p></details>
+<button class="outline-button" id="save-analysis">Download comparison CSV</button>
+<details open><summary>Water supply along the route</summary><strong id="water-info"></strong><p>All water records in the chosen period and corridor. Gaps follow the route and include its ends. Records do not establish drinking water availability.</p><div id="gap-list"></div><button id="save-gaps" class="outline-button">Water intervals CSV</button></details>
+</div></div>
             </section>
           </section>
           <div id="access-placeholder" class="result-placeholder" hidden><p>Select an origin and moving-time budget to calculate reachable roads and toparchies.</p></div>
           <section id="access-result" class="result" hidden aria-live="polite">
-            <div class="result-heading"><span class="result-kicker">Network service area</span><button id="fit-access" class="text-button">View area ↗</button></div>
+<div role="tabpanel" tabindex="0" id="pane-area" aria-labelledby="out-area">            <div class="result-heading"><span class="result-kicker">Network service area</span><button id="fit-access" class="text-button">View area ↗</button></div>
             <h2 id="access-title"></h2>
             <div class="journey-summary">
               <div class="time-stat"><span class="stat-caption">Reachable roads</span><strong id="access-length"></strong><span>Unique network length</span></div>
@@ -223,11 +226,14 @@
             <p class="result-detail">Travel-time bands represent minimum moving time from the origin to points on the roads, including partial edges at the time-budget limit.</p>
             <div class="result-actions"><button id="export-access" class="outline-button">Reachable roads GeoJSON</button><button id="export-access-topos" class="outline-button">Toparchies CSV</button><button id="share-access" class="outline-button">Share accessibility link</button><button id="clear-access" class="text-button">Clear area</button></div>
             <div id="share-access-panel" class="share-panel" hidden><label for="access-link">Reproducible accessibility URL</label><input id="access-link" readonly><button id="copy-access-link" type="button" class="outline-button">Copy link</button><p id="share-access-status" class="result-detail" role="status"></p></div>
-            <div class="analysis-block"><h3>Accessible sites <span class="site-count" id="reached-count"></span></h3>
+</div>
+<div role="tabpanel" tabindex="0" id="pane-centres" aria-labelledby="out-centres"><h3>Reachable toparchies</h3><div id="access-topos"></div>
+</div>
+<div role="tabpanel" tabindex="0" id="pane-nearby" aria-labelledby="out-nearby">            <div class="analysis-block"><h3>Accessible sites <span class="site-count" id="reached-count"></span></h3>
 <label for="access-theme">Site category</label><select id="access-theme"></select><label for="access-date">Period</label><select id="access-date"></select>
 <label for="access-offset">Maximum distance to road</label><select id="access-offset"><option value="100">100 m</option><option value="250">250 m</option><option value="500" selected>500 m</option><option value="1000">1 km</option><option value="2000">2 km</option></select>
 <p>Time to the nearest point on the network. The final off-road section is excluded.</p>
-<label><input type="checkbox" id="mark-access" checked> Highlight sites on map</label><button class="outline-button" id="access-save">Accessible sites CSV</button><div id="reached-list"></div><button class="text-button" id="more-access">Show more</button></div><h3>Reachable toparchies</h3><div id="access-topos"></div>
+<label><input type="checkbox" id="mark-access" checked> Highlight sites on map</label><button class="outline-button" id="access-save">Accessible sites CSV</button><div id="reached-list"></div><button class="text-button" id="more-access">Show more</button></div></div>
           </section>
       </div>
     </aside>
@@ -260,7 +266,7 @@
       </ul>
       <p>These strands of evidence were synthesised to reconstruct plausible connections, not to assert that every mapped segment is archaeologically attested. The source layer distinguishes the original codes (LCP, RIR, OR and FIELDWORK) and their combinations; it is not a quantified confidence scale.</p>
       <h3>Version and suggested citation</h3>
-      <div class="about-project"><p><strong>Atlas version:</strong> <span id="atlas-version">0.10.0</span><br><strong>Dataset:</strong> <span id="dataset-version">Atlas snapshot 2</span></p><p class="fingerprint">Road source SHA-256: <code id="dataset-fingerprint"></code><br>DEM SHA-256: <code id="dem-fingerprint"></code></p><p>This is an atlas-assigned snapshot identifier, not an official TRAMP release number. The release manifest lists additional layer fingerprints.</p><label for="citation-text">Suggested citation (draft)</label><textarea id="citation-text" readonly rows="4"></textarea><button id="copy-citation" class="outline-button" type="button">Copy citation</button><p id="citation-status" class="result-detail" role="status"></p></div>
+      <div class="about-project"><p><strong>Atlas version:</strong> <span id="atlas-version">1.0.0</span><br><strong>Dataset:</strong> <span id="dataset-version">Atlas snapshot 2</span></p><p class="fingerprint">Road source SHA-256: <code id="dataset-fingerprint"></code><br>DEM SHA-256: <code id="dem-fingerprint"></code></p><p>This is an atlas-assigned snapshot identifier, not an official TRAMP release number. The release manifest lists additional layer fingerprints.</p><label for="citation-text">Suggested citation (draft)</label><textarea id="citation-text" readonly rows="4"></textarea><button id="copy-citation" class="outline-button" type="button">Copy citation</button><p id="citation-status" class="result-detail" role="status"></p></div>
       <h3>Datasets in this edition</h3>
       <div class="about-data-grid">
         <div><strong>111</strong><span>Road records</span></div><div><strong>387</strong><span>Source sections</span></div>
