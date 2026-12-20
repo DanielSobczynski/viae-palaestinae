@@ -43,7 +43,7 @@
   if(T){
     $("terrain-caption").textContent="SRTM terrain · offline";
     updateTerrainCaption();
-    $("terrain-method").textContent="Terrain travel costs use mean non-negative terrain slope along each edge from the supplied DEM, sampled at the processing resolution. The isotropic Tobler-derived speed multiplier is 1 up to 6% grade and exp(−3.5 × grade) above, bounded below by 0.1. Travel time is distance divided by mode speed and multiplier, summed along the route. An edge without adequate raster coverage is not assigned a slope; if a route contains any such edge, its displayed time uses the flat-terrain scenario. Fastest-journey optimisation is enabled only with complete network coverage. The supplied SRTM was processed at "+T.meta.resolution_m+" m in UTM36N. Least ascent uses directional positive elevation changes sampled along each edge at intervals no greater than the processing cell size. Both objectives are enabled only with complete relevant coverage.";
+    $("terrain-method").textContent="Moving time uses signed grade g (rise divided by horizontal distance) between successive DEM samples in the direction of travel. Speed is nominal speed × max(0.1, exp(−3.5 × (|g + 0.05| − 0.05))). This adapted Tobler model keeps level speed unchanged, favours gentle descents and slows steep descents. Animal and cart modes use the same curve as a scenario assumption. The supplied SRTM was processed at "+T.meta.resolution_m+" m in UTM36N. Least ascent uses directional positive elevation changes sampled along each edge at intervals no greater than the processing cell size. Both objectives are enabled only with complete relevant coverage.";
     if(T.meta?.source)map.attributionControl.addAttribution("SRTM DEM"+(T.meta.hillshade_filename?" & hillshade":"")+" (supplied)");
   }
   const hydro=L.layerGroup().addTo(map),minor=L.layerGroup(),waterNames=L.layerGroup().addTo(map);
@@ -407,7 +407,7 @@
     $("route-time").textContent=formatHours(travel.timeHours);
     $("route-mode").textContent=travel.label+" · "+travel.speed+" km/h nominal";
     $("travel-days").textContent=travel.travelDays.toFixed(2)+" days @ "+budget+" h/day";
-    $("time-model-note").textContent=travel.terrainAdjusted?"Slope-adjusted moving-time estimate · excludes rest and overnight stops.":"Flat-terrain moving-time estimate · no slope correction; excludes rests and overnight stops.";
+    $("time-model-note").textContent=travel.terrainAdjusted?"Directional slope-adjusted moving time · excludes rest and overnight stops.":"Flat-terrain moving-time estimate · no slope correction; excludes rests and overnight stops.";
     renderRouteComparison();renderLegs();if(crossMatches.length)renderCrossings();updateShareIfOpen("journey");
     const comparison=$("mode-comparison-rows");comparison.replaceChildren();
     for(const [id,m] of Object.entries(AtlasRouting.MODES)){
@@ -514,7 +514,7 @@
     $("cross-panel").hidden=!crossMatches.length;$("cross-title").textContent="Jordan crossings nearby ("+crossMatches.length+")";
     const list=$("cross-results");list.replaceChildren();
     for(const m of crossMatches){let remaining=m.chainageM,effort=0;
-      for(const seg of route.segments){const d=Math.min(remaining,seg.distanceM);effort+=d/(T?.passability[seg.edgeIndex]||1);remaining-=d;if(remaining<=0)break;}
+      for(const seg of route.segments){const d=Math.min(remaining,seg.distanceM);if(seg.distanceM>0)effort+=engine.effortBetween(seg.edgeIndex,seg.fromFraction,seg.fromFraction+(seg.toFraction-seg.fromFraction)*Math.min(1,d/seg.distanceM));remaining-=d;if(remaining<=0)break;}
       const p=m.feature.properties;m.hours=effort/1000/AtlasRouting.MODES[$("travel-mode").value].speed;
       const b=el("button","route-site-item"),body=el("span","route-site-body");body.append(el("strong","",p.name),el("span","",(m.chainageM/1000).toFixed(2)+" km · "+formatHours(m.hours)+" · "+Math.round(m.distanceM)+" m away"));
       b.append(el("span","", "◆"),body);b.onclick=()=>{map.setView(point(m.feature),13);showSite(m.feature);};list.append(b);}
@@ -605,7 +605,7 @@
   $("export").addEventListener("click",()=>{
     if(!route||!resultEndpoints)return;
     const travel=AtlasRouting.travelStats(route,$("travel-mode").value,Number($("hours-per-day").value));
-    const out={type:"FeatureCollection",features:[{type:"Feature",geometry:{type:"LineString",coordinates:route.coordinates},properties:{departure:resultEndpoints.start.name,destination:resultEndpoints.end.name,distance_km:Math.round(route.distanceM)/1000,optimisation:AtlasRouting.OBJECTIVES[route.metric],ascent_m:route.ascentM!=null?Math.round(route.ascentM):null,descent_m:route.descentM!=null?Math.round(route.descentM):null,travel_mode:travel.label,nominal_speed_kmh:travel.speed,estimated_time_h:Number(travel.timeHours.toFixed(4)),travel_hours_per_day:travel.hoursPerDay,estimated_travel_days:Number(travel.travelDays.toFixed(4)),time_model:travel.terrainAdjusted?"isotropic slope-adjusted moving time":"flat-terrain scenario (no slope correction)",dem:travel.terrainAdjusted?T?.meta?.source:null,dem_sha256:travel.terrainAdjusted?T?.meta?.sha256:null,dem_processing_resolution_m:T?.meta?.resolution_m??null,dataset:D.meta.dataset,dataset_sha256:D.meta.sha256,atlas_version:R.VERSION,dataset_version:dataVersion,context_sha256:contextHash,ordered_stops:route.stops,legs:route.legs,warning:"Modelled route; not a verified historical itinerary. Moving time excludes rests."}}]};
+    const out={type:"FeatureCollection",features:[{type:"Feature",geometry:{type:"LineString",coordinates:route.coordinates},properties:{departure:resultEndpoints.start.name,destination:resultEndpoints.end.name,distance_km:Math.round(route.distanceM)/1000,optimisation:AtlasRouting.OBJECTIVES[route.metric],ascent_m:route.ascentM!=null?Math.round(route.ascentM):null,descent_m:route.descentM!=null?Math.round(route.descentM):null,travel_mode:travel.label,nominal_speed_kmh:travel.speed,estimated_time_h:Number(travel.timeHours.toFixed(4)),travel_hours_per_day:travel.hoursPerDay,estimated_travel_days:Number(travel.travelDays.toFixed(4)),time_model:travel.terrainAdjusted?"directional Tobler, flat-normalized, 10% speed floor":"flat-terrain scenario (no slope correction)",dem:travel.terrainAdjusted?T?.meta?.source:null,dem_sha256:travel.terrainAdjusted?T?.meta?.sha256:null,dem_processing_resolution_m:T?.meta?.resolution_m??null,dataset:D.meta.dataset,dataset_sha256:D.meta.sha256,atlas_version:R.VERSION,dataset_version:dataVersion,context_sha256:contextHash,ordered_stops:route.stops,legs:route.legs,warning:"Modelled route; not a verified historical itinerary. Moving time excludes rests."}}]};
     downloadFile(JSON.stringify(out,null,2),"application/geo+json",routeBasename()+".geojson");
   });
   $("network-view").addEventListener("click",overview);$("brand").addEventListener("click",e=>{e.preventDefault();overview();});

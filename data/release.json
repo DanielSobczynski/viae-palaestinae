@@ -1,5 +1,5 @@
 {
-  "atlas_version": "0.9.0",
+  "atlas_version": "0.10.0",
   "dataset_version": "Atlas snapshot 2",
   "dataset_version_note": "Atlas-assigned snapshot identifier; not an official TRAMP release.",
   "dataset_sha256": "f2680fc77de774513985ed96c4143f4d69f715f855259695d5b03e6c5cb8564e",

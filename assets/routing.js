@@ -21,18 +21,45 @@
     const penalties=terrain?.passability,gl=terrain?.gainloss_m;
     if(penalties&&penalties.length!==graph.edges.length)throw Error("Terrain edge count mismatch");
     if(gl&&gl.length!==graph.edges.length)throw Error("Elevation edge count mismatch");
+    // Equivalent flat metres per interval, normalized to the nominal flat speed.
+    // Preserve the old scalar fallback only for legacy graphs without profiles.
+    const zSamples=terrain?.edge_profile_elevations_m, offsets=terrain?.edge_profile_offsets;
+    const profiles=graph.edges.map(([, ,len],i)=>{
+      if(!offsets||!zSamples)return null;
+      const start=offsets[i], count=offsets[i+1]-start-1;
+      if(!(count>0))throw Error("Empty elevation profile");
+      const dx=len/count, forward=[0],reverse=[0];
+      const factor=g=>Math.min(10,Math.exp(3.5*(Math.abs(g+.05)-.05)));
+      for(let j=0;j<count;j++){
+        const a=zSamples[start+j],b=zSamples[start+j+1];
+        if(!Number.isFinite(a)||!Number.isFinite(b))throw Error("Invalid elevation profile");
+        const grade=(b-a)/dx;
+        forward.push(forward[j]+dx*factor(grade));
+        reverse.push(reverse[j]+dx*factor(-grade));
+      }
+      return [forward,reverse];
+    });
+    function effortBetween(i,from,to){
+      if(!profiles[i])return graph.edges[i][2]*Math.abs(to-from)/(penalties?.[i]||1);
+      const c=profiles[i][to<from?1:0],n=c.length-1;
+      function at(t){
+        const x=t*n,j=Math.min(n-1,Math.floor(x));
+        return c[j]+(x-j)*(c[j+1]-c[j]);
+      }
+      return Math.abs(at(to)-at(from));
+    }
     const weights=graph.edges.map(([a,b,d],i)=>{
       if(!Number.isFinite(d)||d<=0)throw Error("Invalid edge weight");
       const m=penalties?penalties[i]:null, known=Number.isFinite(m)&&m>=.1&&m<=1;
       const pair=gl?gl[i]:null, zknown=Array.isArray(pair)&&pair.length===2&&pair.every(z=>Number.isFinite(z)&&z>=0);
-      const w={edgeIndex:i,fromFraction:0,toFraction:1,distance:d,effort:known?d/m:d,missing:known?0:d,ascent:zknown?pair[0]:0,descent:zknown?pair[1]:0,zmissing:zknown?0:d};
-      const rev={...w,fromFraction:1,toFraction:0,ascent:w.descent,descent:w.ascent};
+      const w={edgeIndex:i,fromFraction:0,toFraction:1,distance:d,effort:known?effortBetween(i,0,1):d,missing:known?0:d,ascent:zknown?pair[0]:0,descent:zknown?pair[1]:0,zmissing:zknown?0:d};
+      const rev={...w,effort:known?effortBetween(i,1,0):d,fromFraction:1,toFraction:0,ascent:w.descent,descent:w.ascent};
       adj[a].push([b,w]);adj[b].push([a,rev]);return [w,rev];
     });
     const terrainComplete=weights.every(([w])=>w.missing===0);
     const elevationComplete=weights.every(([w])=>w.zmissing===0);
     const scale=(w,from,to)=>{
-      const f=Math.abs(to-from),part={...w,fromFraction:from,toFraction:to,distance:w.distance*f,effort:w.effort*f,missing:w.missing*f,ascent:w.ascent*f,descent:w.descent*f,zmissing:w.zmissing*f};
+      const f=Math.abs(to-from),part={...w,fromFraction:from,toFraction:to,distance:w.distance*f,effort:effortBetween(w.edgeIndex,from,to),missing:w.missing*f,ascent:w.ascent*f,descent:w.descent*f,zmissing:w.zmissing*f};
       const z=terrain?.edge_profile_elevations_m,off=terrain?.edge_profile_offsets;
       if(z&&off&&w.zmissing===0){
         const i=off[w.edgeIndex],n=off[w.edgeIndex+1]-i-1;if(n<1)return part;
@@ -90,23 +117,38 @@
       let originEdge=null;
       if(Number.isInteger(origin.node)&&origin.node>=0&&origin.node<n)seed(origin.node,0);
       else if(Number.isInteger(origin.edge)&&graph.edges[origin.edge]&&Number.isFinite(origin.t)&&origin.t>=0&&origin.t<=1){
-        const [u,v]=graph.edges[origin.edge],e=weights[origin.edge][0].effort;originEdge=origin.edge;seed(u,origin.t*e);seed(v,(1-origin.t)*e);
+        const [u,v]=graph.edges[origin.edge];originEdge=origin.edge;
+        seed(u,effortBetween(originEdge,origin.t,0));seed(v,effortBetween(originEdge,origin.t,1));
       }else throw Error("Invalid accessibility origin");
       while(q.size){const [d,,u]=q.pop();if(d!==costs[u])continue;for(const [v,w] of adj[u]){const next=d+w.effort;if(next<=limit&&next<costs[v]){costs[v]=next;q.push([next,0,v]);}}}
       const bands=[],bandLengthsM=[0,0,0,0];let reachedLengthM=0;
-      const clamp=x=>Math.max(0,Math.min(1,x));
+      function arrivalEffort(i,t){
+        const [u,v]=graph.edges[i];
+        return Math.min(costs[u]+effortBetween(i,0,t),costs[v]+effortBetween(i,1,t),
+          originEdge===i?effortBetween(i,origin.t,t):Infinity);
+      }
       for(let i=0;i<graph.edges.length;i++){
-        const [u,v,len]=graph.edges[i],e=weights[i][0].effort;
+        const [u,v,len]=graph.edges[i];
         if(!Number.isFinite(costs[u])&&!Number.isFinite(costs[v])&&originEdge!==i)continue;
-        // The earliest arrival at any fraction is the minimum of these linear cost functions.
-        const arrival=t=>Math.min(costs[u]+e*t,costs[v]+e*(1-t),originEdge===i?e*Math.abs(t-origin.t):Infinity);
+        const arrival=t=>arrivalEffort(i,t);
         const breaks=[0,1];if(originEdge===i)breaks.push(origin.t);
-        for(let band=1;band<=4;band++){
-          const b=limit*band/4;
-          if(Number.isFinite(costs[u]))breaks.push(clamp((b-costs[u])/e));
-          if(Number.isFinite(costs[v]))breaks.push(clamp(1-(b-costs[v])/e));
-          if(originEdge===i)breaks.push(clamp(origin.t-b/e),clamp(origin.t+b/e));
+        // Each directed arrival curve is monotone away from its starting point.
+        function boundaries(from,to,base){
+          if(!Number.isFinite(base))return;
+          const total=effortBetween(i,from,to);
+          for(let band=1;band<=4;band++){
+            const budget=limit*band/4-base;
+            if(budget<=0||budget>=total)continue;
+            let lo=from,hi=to;
+            for(let k=0;k<45;k++){
+              const mid=(lo+hi)/2;
+              if(effortBetween(i,from,mid)<budget)lo=mid;else hi=mid;
+            }
+            breaks.push((lo+hi)/2);
+          }
         }
+        boundaries(0,1,costs[u]);boundaries(1,0,costs[v]);
+        if(originEdge===i){boundaries(origin.t,0,0);boundaries(origin.t,1,0);}
         breaks.sort((a,b)=>a-b);
         for(let j=1;j<breaks.length;j++){
           const lo=breaks[j-1],hi=breaks[j];if(hi-lo<1e-10)continue;
@@ -115,10 +157,10 @@
           bands.push({edgeIndex:i,fromFraction:lo,toFraction:hi,band,distanceM});bandLengthsM[band]+=distanceM;reachedLengthM+=distanceM;
         }
       }
-      return {bands,bandLengthsM,reachedLengthM,nodeHours:Array.from(costs,c=>Number.isFinite(c)?c/(mode.speed*1000):null),hours,mode:modeId,originEdge};
+      return {arrivalHours:(i,t)=>arrivalEffort(i,t)/(mode.speed*1000),bands,bandLengthsM,reachedLengthM,nodeHours:Array.from(costs,c=>Number.isFinite(c)?c/(mode.speed*1000):null),hours,mode:modeId,originEdge};
     }
     function availableObjectives(){return ["distance",...(terrainComplete?["time"]:[]),...(elevationComplete?["ascent"]:[])];}
-    return {solve,accessibility,terrainComplete,elevationComplete,availableObjectives};
+    return {solve,effortBetween,accessibility,terrainComplete,elevationComplete,availableObjectives};
   }
   function travelStats(route,modeId,hoursPerDay=8){
     const mode=MODES[modeId];

@@ -1,4 +1,4 @@
-# Viae Palaestinae · 0.9.0
+# Viae Palaestinae · 0.10.0
 Extract and open index.html in a browser. All map layers and calculations run locally. For GitHub Pages use main / root with index.html, .nojekyll, assets and data at the top level. Check the release scope before publishing precise site locations and DAAHL content. Draft software citation in CITATION.cff.
 
 ## Inventory and crossings
@@ -31,10 +31,15 @@ The atlas is a research prototype using the supplied project data. The grant's r
 - Terrain: user-supplied SRTM_DEM.tif (analysis) and SRTM_HS.tif (display), with SHA-256 fingerprints in the generated metadata.
 - Coast: derived from QGIS `world_map.gpkg`, derived from Natural Earth 1:10m v4.1.0, dissolved and clipped; Natural Earth data are public domain. The coastline is modern and generalized; inland lakes and historical shorelines are not reconstructed.
 - Leaflet (BSD-2-Clause): vendored library and notice in `assets/vendor/leaflet/LICENSE.txt`.
-- Mode speeds and slope-penalty model: Itiner-e documentation (https://www.itiner-e.org/documentation); the local implementation is independent.
+- Nominal mode speeds: Itiner-e documentation (https://www.itiner-e.org/documentation); the local implementation is independent.
 
 
 ## 0.9 research tools
 Sites along the journey filters the inventory by DAAHL category. The category table follows the selected date, and the period table follows the selected category across all dates. Counts are non-exclusive. Density is 10 × distinct matching records / route km. Water supply intervals follow the chosen dating and corridor regardless of the category filter. They measure chainage between nearest positions for each continuous encounter with a water record. Start and end gaps are included. Neither potable water nor feature-specific dating is established.
 
 Accessibility uses a precomputed nearest projection in UTM 36N, with a maximum offset selectable up to 2 km. Travel time ends at the snapped point, excluding off-network travel. Rebuild data/snaps.js with node scripts/site-snaps.cjs after changing the network or inventory. Version-specific URL fragments retain analysis filters. Links generated with 0.8 require the corresponding earlier release.
+
+## 0.10 directional travel time
+Each DEM interval contributes horizontal distance divided by local speed. Signed grade g is rise/run in metres along the road. The adapted Tobler multiplier is max(0.1, exp(-3.5 × (abs(g + 0.05) - 0.05))). The normalization preserves each nominal speed on level terrain. The floor limits extreme grades. This replaces the earlier unsigned terrain penalty, avoiding double counting. The archived passability array is retained for coverage checks and legacy profile-free data only.
+
+The same curve for carts and animals is exploratory. The model excludes breaks, road surface, loads and weather. It estimates movement over sampled modern terrain, not observed ancient journey times. DEM resolution and noise affect cumulative ascent. Versioned links from 0.9 must be recreated because the cost model changed.

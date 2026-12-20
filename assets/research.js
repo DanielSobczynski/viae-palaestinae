@@ -1,7 +1,7 @@
 /* Multi-leg routing, versioned permalink state and evidence accounting. */
 (function(root,factory){if(typeof module==="object"&&module.exports)module.exports=factory();else root.AtlasResearch=factory();})(typeof globalThis!=="undefined"?globalThis:this,function(){
  "use strict";
- const VERSION="0.9.0",DATA_VERSION="Atlas snapshot 2",MAX_STOPS=12;
+ const VERSION="0.10.0",DATA_VERSION="Atlas snapshot 2",MAX_STOPS=12;
  const CODES=["LCP","RIR","OR","FIELDWORK"];
  const sameEndpoint=(a,b)=>Number.isInteger(a.node)&&a.node===b.node||Number.isInteger(a.edge)&&a.edge===b.edge&&Math.abs(a.t-b.t)<1e-10;
  function solveJourney(engine,endpoints,metric){

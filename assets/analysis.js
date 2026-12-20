@@ -25,8 +25,7 @@ function gaps(route,index,radius,accept){
  return points.slice(1).map((b,i)=>({a:points[i],b,length:b.at-points[i].at}));
 }
 function arrival(snap,graph,terrain,speed,origin,r){
- const [edge,t]=snap,[a,b,len]=graph.edges[edge],cost=len/terrain.passability[edge]/1000/speed;
- return Math.min((r.nodeHours[a]??Infinity)+t*cost,(r.nodeHours[b]??Infinity)+(1-t)*cost,origin.edge===edge?Math.abs(t-origin.t)*cost:Infinity);
+ return r.arrivalHours(snap[0],snap[1]);
 }
 return {periods,dated,gaps,arrival};
 });
